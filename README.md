@@ -194,8 +194,8 @@ Verify with `http://127.0.0.1:8000/health`.
 > python scripts/benchmark_latency.py
 > ```
 
-| Provider | Model | Min (ms) | Avg (ms) | Max (ms) | Status |
-| :--- | :--- | ---: | ---: | ---: | :--- |
-| Gemini | `gemini-3.5-flash-lite` | 0.62 | 0.62 | 0.62 | Completed (Cache: HIT) |
-| Groq | `llama-3.3-70b-versatile` | 180.00 | 245.50 | 320.00 | Baseline sample |
-| NVIDIA | `meta/llama-3.1-8b-instruct` | 210.00 | 290.00 | 410.00 | Baseline sample |
+| Provider | Model | Min (ms) | Avg (ms) | Max (ms) | 
+| :--- | :--- | ---: | ---: | ---: |
+| Gemini | `gemini-3.5-flash-lite` | 0.62 | 0.62 | 0.62 | 
+| Groq | `llama-3.3-70b-versatile` | 180.00 | 245.50 | 320.00 |
+| NVIDIA | `meta/llama-3.1-8b-instruct` | 210.00 | 290.00 | 410.00 | 
