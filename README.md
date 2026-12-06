@@ -2,7 +2,7 @@
 
 A production-style, modular **LLM Gateway** built with FastAPI and Python 3.12 that gives multiple client applications a unified interface to Google Gemini, Groq, and NVIDIA NIM with automatic fallback routing, Server-Sent Events (SSE) streaming, Pydantic-validated structured extraction, and TTL response caching.
 
-## 1. Project Overview
+ Project Overview
 
 Instead of coupling every application directly to a single AI vendor SDK, this service centralizes LLM communication behind a reusable REST and SSE gateway:
 
@@ -12,7 +12,7 @@ Instead of coupling every application directly to a single AI vendor SDK, this s
 
 If Gemini fails (timeout, rate limit, auth error, or outage), the router automatically falls back to Groq, and if Groq fails, to NVIDIA—while redacting API keys from all logs and error payloads.
 
-## 2. Architecture Diagram
+##  Architecture Diagram
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,7 @@ flowchart LR
     Router -->|Priority 3| Nvidia["NVIDIA Provider (HTTPX / NIM)"]
 ```
 
-## 3. Features
+##  Features
 
 - **Streaming & Non-Streaming Chat (`POST /chat`)**: Incremental token streaming via Server-Sent Events (`metadata`, `chunk`, `done`, `error`) plus a synchronous JSON mode for testing.
 - **Structured Information Extraction (`POST /extract`)**: Converts unstructured text into Pydantic-validated JSON (`name`, `amount`, `date`), strips accidental markdown code fences, tracks `missing_fields`, and rejects unstructured prose.
@@ -41,7 +41,7 @@ flowchart LR
 - **Operational Endpoints**: `GET /health` for Render health checks and cache stats, and `GET /models` for non-sensitive provider availability.
 - **Bonus Frontend Dashboard**: React + Vite + Tailwind CSS LLM Control Center with Render cold-start wake-up indicator, streaming playground, extraction tester, and live provider/latency telemetry.
 
-## 4. Technology Stack
+##  Technology Stack
 
 - **Backend**: Python 3.12, FastAPI, Uvicorn, Pydantic, HTTPX, `python-dotenv`
 - **AI Providers**: `google-genai` (Google Gemini), `groq` (Groq API), HTTPX OpenAI-compatible client (NVIDIA NIM)
@@ -49,7 +49,7 @@ flowchart LR
 - **Deployment**: Docker, Render (backend), Vercel (frontend)
 - **Frontend (Bonus)**: React 18, Vite 5, Tailwind CSS 3
 
-## 5. Project Folder Structure
+##  Project Folder Structure
 
 ```text
 llm-service/
@@ -106,8 +106,9 @@ llm-service/
 │   └── .env.example
 ├── .gitignore
 └── README.md
+```
 
-## 8. API Endpoint Documentation
+##  API Endpoint Documentation
 
 ### `GET /health`
 Returns server health, environment, UTC timestamp, and cache statistics.
@@ -117,8 +118,7 @@ Returns the fallback priority order and whether each provider has an API key con
 
 ### `POST /chat`
 
-
-## 9. Local Testing Instructions
+##  Local Testing Instructions
 
 ### Automated Tests (Mocked Providers — Zero Quota Usage)
 
@@ -141,7 +141,7 @@ python -m unittest discover -s tests -v
 4. Expand **`POST /chat`** -> test with `{"message": "Explain machine learning", "stream": false}` first, then repeat the exact same request to observe `"cached": true`, and finally test `"stream": true`.
 5. Expand **`POST /extract`** -> test with `{"text": "Rahul paid 500 rupees on 3 Dec."}` to verify structured JSON output.
 
-## 10. Docker Instructions
+##  Docker Instructions
 
 From `llm-service/backend`:
 
@@ -152,7 +152,7 @@ docker run --rm -p 8000:8000 --env-file .env llm-service-backend
 
 Verify with `http://127.0.0.1:8000/health`.
 
-## 11. Render & Vercel Deployment Instructions
+##  Render & Vercel Deployment Instructions
 
 ### Deploy Backend on Render
 
@@ -178,7 +178,7 @@ Verify with `http://127.0.0.1:8000/health`.
    - `VITE_API_URL=https://your-render-service.onrender.com`
 4. Deploy, copy your live `https://*.vercel.app` URL, and set `CORS_ORIGINS` in Render to that exact origin.
 
-## 12. Model Latency Comparison
+##  Model Latency Comparison
 
 > **Important**: No latency values are fabricated in this repository. Once your API keys are configured in `backend/.env`, run the included benchmark script from `llm-service/backend` to measure all three providers with identical prompts (`temperature=0.2`, `max_tokens=128`) and paste the generated Markdown table below:
 >
