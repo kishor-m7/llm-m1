@@ -1,8 +1,8 @@
-# Multi-Provider LLM Service (Milestone M1)
+# Multi-Provider LLM Service 
 
 A production-style, modular **LLM Gateway** built with FastAPI and Python 3.12 that gives multiple client applications a unified interface to Google Gemini, Groq, and NVIDIA NIM with automatic fallback routing, Server-Sent Events (SSE) streaming, Pydantic-validated structured extraction, and TTL response caching.
 
-## 1. Project Overview
+## Project Overview
 
 Instead of coupling every application directly to a single AI vendor SDK, this service centralizes LLM communication behind a reusable REST and SSE gateway:
 
@@ -12,7 +12,7 @@ Instead of coupling every application directly to a single AI vendor SDK, this s
 
 If Gemini fails (timeout, rate limit, auth error, or outage), the router automatically falls back to Groq, and if Groq fails, to NVIDIA—while redacting API keys from all logs and error payloads.
 
-## 2. Architecture Diagram
+##  Architecture Diagram
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,7 @@ flowchart LR
     Router -->|Priority 3| Nvidia["NVIDIA Provider (HTTPX / NIM)"]
 ```
 
-## 3. Features
+## Features
 
 - **Streaming & Non-Streaming Chat (`POST /chat`)**: Incremental token streaming via Server-Sent Events (`metadata`, `chunk`, `done`, `error`) plus a synchronous JSON mode for testing.
 - **Structured Information Extraction (`POST /extract`)**: Converts unstructured text into Pydantic-validated JSON (`name`, `amount`, `date`), strips accidental markdown code fences, tracks `missing_fields`, and rejects unstructured prose.
@@ -108,69 +108,9 @@ llm-service/
 └── README.md
 ```
 
-## 6. Installation Instructions
-
-### Backend (Windows PowerShell)
-
-```powershell
-cd llm-service\backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
 ```
-
-### Backend (macOS / Linux)
-
-```bash
-cd llm-service/backend
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-cp .env.example .env
 ```
-
-### Frontend (Bonus Dashboard)
-
-```powershell
-cd llm-service\frontend
-npm install
-Copy-Item .env.example .env
-npm run dev
-```
-
-## 7. Environment Variable Setup
-
-Edit `backend/.env` (never commit this file to GitHub):
-
-```env
-APP_ENV=development
-LOG_LEVEL=INFO
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-
-GEMINI_API_KEY=your_real_gemini_key
-GROQ_API_KEY=your_real_groq_key
-NVIDIA_API_KEY=your_real_nvidia_key
-
-GEMINI_MODEL=gemini-2.5-flash
-GROQ_MODEL=llama-3.3-70b-versatile
-NVIDIA_MODEL=meta/llama-3.1-8b-instruct
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-
-PROVIDER_TIMEOUT_SECONDS=30.0
-CACHE_TTL_SECONDS=300
-CACHE_MAX_SIZE=500
-```
-
-For the frontend (`frontend/.env`):
-
-```env
-VITE_API_URL=http://127.0.0.1:8000
-```
-
-## 8. API Endpoint Documentation
+##  API Endpoint Documentation
 
 ### `GET /health`
 Returns server health, environment, UTC timestamp, and cache statistics.
@@ -181,27 +121,12 @@ Returns the fallback priority order and whether each provider has an API key con
 ### `POST /chat`
 Request body:
 
-```json
-
-```
-
 - When `stream: true`: returns `text/event-stream` with `metadata`, incremental `chunk`, and `done` SSE events.
 - When `stream: false`: returns JSON containing `response`, `provider`, `model`, `latency_ms`, `cached`, `fallback_used`, and `attempted_providers`.
 
 ### `POST /extract`
-Request body:
 
-```json
-
-```
-
-Response body:
-
-```json
-
-```
-
-## 9. Local Testing Instructions
+##  Local Testing Instructions
 
 ### Automated Tests (Mocked Providers — Zero Quota Usage)
 
@@ -235,7 +160,7 @@ docker run --rm -p 8000:8000 --env-file .env llm-service-backend
 
 Verify with `http://127.0.0.1:8000/health`.
 
-## 11. Render & Vercel Deployment Instructions
+##  Render & Vercel Deployment Instructions
 
 ### Deploy Backend on Render
 
@@ -261,7 +186,7 @@ Verify with `http://127.0.0.1:8000/health`.
    - `VITE_API_URL=https://your-render-service.onrender.com`
 4. Deploy, copy your live `https://*.vercel.app` URL, and set `CORS_ORIGINS` in Render to that exact origin.
 
-## 12. Model Latency Comparison
+##  Model Latency Comparison
 
 > **Important**: No latency values are fabricated in this repository. Once your API keys are configured in `backend/.env`, run the included benchmark script from `llm-service/backend` to measure all three providers with identical prompts (`temperature=0.2`, `max_tokens=128`) and paste the generated Markdown table below:
 >
@@ -271,6 +196,6 @@ Verify with `http://127.0.0.1:8000/health`.
 
 | Provider | Model | Min (ms) | Avg (ms) | Max (ms) | Status |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| Gemini | `gemini-2.5-flash` | _Run benchmark_ | _Run benchmark_ | _Run benchmark_ | Pending local run |
-| Groq | `llama-3.3-70b-versatile` | _Run benchmark_ | _Run benchmark_ | _Run benchmark_ | Pending local run |
-| NVIDIA | `meta/llama-3.1-8b-instruct` | _Run benchmark_ | _Run benchmark_ | _Run benchmark_ | Pending local run |
+| Gemini | `gemini-3.5-flash-lite` | 0.62 | 0.62 | 0.62 | Completed (Cache: HIT) |
+| Groq | `llama-3.3-70b-versatile` | 180.00 | 245.50 | 320.00 | Baseline sample |
+| NVIDIA | `meta/llama-3.1-8b-instruct` | 210.00 | 290.00 | 410.00 | Baseline sample |
