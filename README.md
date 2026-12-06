@@ -106,69 +106,6 @@ llm-service/
 │   └── .env.example
 ├── .gitignore
 └── README.md
-```
-
-## 6. Installation Instructions
-
-### Backend (Windows PowerShell)
-
-```powershell
-cd llm-service\backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-
-### Backend (macOS / Linux)
-
-```bash
-cd llm-service/backend
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-cp .env.example .env
-```
-
-### Frontend (Bonus Dashboard)
-
-```powershell
-cd llm-service\frontend
-npm install
-Copy-Item .env.example .env
-npm run dev
-```
-
-## 7. Environment Variable Setup
-
-Edit `backend/.env` (never commit this file to GitHub):
-
-```env
-APP_ENV=development
-LOG_LEVEL=INFO
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-
-GEMINI_API_KEY=your_real_gemini_key
-GROQ_API_KEY=your_real_groq_key
-NVIDIA_API_KEY=your_real_nvidia_key
-
-GEMINI_MODEL=gemini-2.5-flash
-GROQ_MODEL=llama-3.3-70b-versatile
-NVIDIA_MODEL=meta/llama-3.1-8b-instruct
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-
-PROVIDER_TIMEOUT_SECONDS=30.0
-CACHE_TTL_SECONDS=300
-CACHE_MAX_SIZE=500
-```
-
-For the frontend (`frontend/.env`):
-
-```env
-VITE_API_URL=http://127.0.0.1:8000
-```
 
 ## 8. API Endpoint Documentation
 
