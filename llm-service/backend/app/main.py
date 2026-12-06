@@ -85,6 +85,14 @@ def create_app(
     app.include_router(chat_router)
     app.include_router(extract_router)
 
+    @app.get("/", tags=["System"])
+    async def root() -> dict[str, str]:
+        return {
+            "message": "Multi-Provider LLM Gateway is running",
+            "docs": "/docs",
+            "health": "/health",
+        }
+
     @app.get("/health", tags=["System"])
     async def health_check() -> dict[str, Any]:
         return {
