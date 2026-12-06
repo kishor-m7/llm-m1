@@ -149,7 +149,7 @@ python -m unittest discover -s tests -v
 4. Expand **`POST /chat`** -> test with `{"message": "Explain machine learning", "stream": false}` first, then repeat the exact same request to observe `"cached": true`, and finally test `"stream": true`.
 5. Expand **`POST /extract`** -> test with `{"text": "Rahul paid 500 rupees on 3 Dec."}` to verify structured JSON output.
 
-## 10. Docker Instructions
+##  Docker Instructions
 
 From `llm-service/backend`:
 
