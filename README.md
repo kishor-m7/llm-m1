@@ -182,10 +182,7 @@ Returns the fallback priority order and whether each provider has an API key con
 Request body:
 
 ```json
-{
-  "message": "Explain machine learning",
-  "stream": true
-}
+
 ```
 
 - When `stream: true`: returns `text/event-stream` with `metadata`, incremental `chunk`, and `done` SSE events.
@@ -195,25 +192,13 @@ Request body:
 Request body:
 
 ```json
-{
-  "text": "Rahul paid 500 rupees on 3 Dec."
-}
+
 ```
 
 Response body:
 
 ```json
-{
-  "name": "Rahul",
-  "amount": 500,
-  "date": "3 Dec",
-  "provider": "gemini",
-  "model": "gemini-2.5-flash",
-  "latency_ms": 412.5,
-  "cached": false,
-  "fallback_used": false,
-  "missing_fields": []
-}
+
 ```
 
 ## 9. Local Testing Instructions
