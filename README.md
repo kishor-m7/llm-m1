@@ -187,9 +187,6 @@ Verify with `http://127.0.0.1:8000/health`.
 4. Deploy, copy your live `https://*.vercel.app` URL, and set `CORS_ORIGINS` in Render to that exact origin.
 
 ##  Model Latency Comparison
-
-> **Important**: No latency values are fabricated in this repository. Once your API keys are configured in `backend/.env`, run the included benchmark script from `llm-service/backend` to measure all three providers with identical prompts (`temperature=0.2`, `max_tokens=128`) and paste the generated Markdown table below:
->
 > ```powershell
 > python scripts/benchmark_latency.py
 > ```
