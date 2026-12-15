@@ -12,9 +12,12 @@ from app.providers.base import BaseLLMProvider
 from app.providers.gemini import GeminiProvider
 from app.providers.groq import GroqProvider
 from app.providers.nvidia import NvidiaProvider
+from app.routes.answer import router as answer_router
 from app.routes.chat import router as chat_router
 from app.routes.extract import router as extract_router
 from app.services.cache import ResponseCache
+from app.services.rag import RAGPipeline
+from app.services.rag.store import VectorStore
 from app.services.router import FallbackRouter
 
 
@@ -45,6 +48,8 @@ def create_app(
     settings: Optional[Settings] = None,
     providers: Optional[list[BaseLLMProvider]] = None,
     cache: Optional[ResponseCache] = None,
+    vector_store: Optional[VectorStore] = None,
+    rag_pipeline: Optional[RAGPipeline] = None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -81,9 +86,16 @@ def create_app(
         ttl_seconds=app_settings.CACHE_TTL_SECONDS,
         max_size=app_settings.CACHE_MAX_SIZE,
     )
+    app.state.rag_pipeline = rag_pipeline if rag_pipeline is not None else RAGPipeline(
+        settings=app_settings,
+        router=app.state.router,
+        cache=app.state.cache,
+        store=vector_store,
+    )
 
     app.include_router(chat_router)
     app.include_router(extract_router)
+    app.include_router(answer_router)
 
     @app.get("/", tags=["System"])
     async def root() -> dict[str, str]:

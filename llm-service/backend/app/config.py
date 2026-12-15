@@ -13,12 +13,14 @@ load_dotenv(_ROOT_ENV_PATH)
 load_dotenv()
 
 
-def _get_float(name: str, default: float) -> float:
+def _get_float(name: str, default: float, allow_zero: bool = False) -> float:
     raw = os.getenv(name)
     if raw is None or not raw.strip():
         return default
     try:
         value = float(raw)
+        if allow_zero:
+            return value if value >= 0 else default
         return value if value > 0 else default
     except ValueError:
         return default
@@ -61,6 +63,22 @@ class Settings:
     PROVIDER_TIMEOUT_SECONDS: float = field(default_factory=lambda: _get_float("PROVIDER_TIMEOUT_SECONDS", 30.0))
     CACHE_TTL_SECONDS: int = field(default_factory=lambda: _get_int("CACHE_TTL_SECONDS", 300, minimum=0))
     CACHE_MAX_SIZE: int = field(default_factory=lambda: _get_int("CACHE_MAX_SIZE", 500, minimum=1))
+
+    # RAG Pipeline settings
+    EMBEDDING_PROVIDER: str = field(default_factory=lambda: os.getenv("EMBEDDING_PROVIDER", "gemini"))
+    EMBEDDING_MODEL: str = field(default_factory=lambda: os.getenv("EMBEDDING_MODEL", "nvidia/llama-3.2-nv-embedqa-1b-v2"))
+    GEMINI_EMBEDDING_MODEL: str = field(default_factory=lambda: os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"))
+    RERANKER_PROVIDER: str = field(default_factory=lambda: os.getenv("RERANKER_PROVIDER", "nvidia"))
+    RERANKER_MODEL: str = field(default_factory=lambda: os.getenv("RERANKER_MODEL", "nvidia/nemotron-3.5-rerank-1b"))
+    RERANK_THRESHOLD: float = field(default_factory=lambda: _get_float("RERANK_THRESHOLD", 0.25, allow_zero=True))
+    RAG_TOP_K_RETRIEVE: int = field(default_factory=lambda: _get_int("RAG_TOP_K_RETRIEVE", 20, minimum=1))
+    RAG_TOP_K_RERANK: int = field(default_factory=lambda: _get_int("RAG_TOP_K_RERANK", 5, minimum=1))
+    VECTOR_STORE_BACKEND: str = field(default_factory=lambda: os.getenv("VECTOR_STORE_BACKEND", "local"))
+    DATABASE_URL: str = field(default_factory=lambda: os.getenv("DATABASE_URL", ""))
+    CHUNKS_PATH: str = field(default_factory=lambda: os.getenv("CHUNKS_PATH", "data/store/chunks.json"))
+    VECTORS_PATH: str = field(default_factory=lambda: os.getenv("VECTORS_PATH", "data/store/vectors.npy"))
+    JUDGE_PROVIDER: str = field(default_factory=lambda: os.getenv("JUDGE_PROVIDER", "groq"))
+    JUDGE_MODEL: str = field(default_factory=lambda: os.getenv("JUDGE_MODEL", "llama-3.3-70b-versatile"))
 
     @property
     def cors_origins_list(self) -> list[str]:

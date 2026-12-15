@@ -101,3 +101,42 @@ class ExtractResponse(BaseModel):
         default_factory=list,
         description="List of target fields that were not found in the source text.",
     )
+
+
+class HistoryMessage(BaseModel):
+    role: str = Field(..., description="Conversation role ('user' or 'assistant').")
+    content: str = Field(..., min_length=1, max_length=16000, description="Message text.")
+
+    @validator("role")
+    def validate_role(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in {"user", "assistant"}:
+            raise ValueError("role must be 'user' or 'assistant'.")
+        return cleaned
+
+
+class AnswerRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=4000, description="User question to answer from documents.")
+    history: list[HistoryMessage] = Field(
+        default_factory=list,
+        description="Prior conversation turns for follow-up query rewriting.",
+    )
+
+    @validator("question")
+    def validate_non_empty_question(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("question must not be empty or whitespace only.")
+        return cleaned
+
+
+class Citation(BaseModel):
+    source: str = Field(..., description="Source document filename.")
+    page: int = Field(..., ge=1, description="1-based source page number.")
+    quote: str = Field(..., description="Supporting excerpt from the verified chunk.")
+
+
+class AnswerResponse(BaseModel):
+    answer: str = Field(..., description="Grounded answer or refusal message.")
+    found: bool = Field(..., description="True when grounded in retrieved chunks, False when refused.")
+    citations: list[Citation] = Field(default_factory=list, description="Verified citations from sent chunks.")
