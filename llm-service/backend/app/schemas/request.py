@@ -1,6 +1,6 @@
 """Pydantic schemas for chat, structured extraction, and system endpoints."""
 
-from typing import Any, Optional, Union
+from typing import Any, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, validator
 
@@ -104,18 +104,20 @@ class ExtractResponse(BaseModel):
 
 
 class HistoryMessage(BaseModel):
-    role: str = Field(..., description="Conversation role ('user' or 'assistant').")
+    role: Literal["user", "assistant"] = Field(..., description="Conversation role ('user' or 'assistant').")
     content: str = Field(..., min_length=1, max_length=16000, description="Message text.")
-
-    @validator("role")
-    def validate_role(cls, value: str) -> str:
-        cleaned = value.strip().lower()
-        if cleaned not in {"user", "assistant"}:
-            raise ValueError("role must be 'user' or 'assistant'.")
-        return cleaned
 
 
 class AnswerRequest(BaseModel):
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "question": "What does BERT stand for?",
+                "history": [],
+            }
+        }
+    }
+
     question: str = Field(..., min_length=1, max_length=4000, description="User question to answer from documents.")
     history: list[HistoryMessage] = Field(
         default_factory=list,

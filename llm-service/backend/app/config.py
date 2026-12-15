@@ -75,8 +75,21 @@ class Settings:
     RAG_TOP_K_RERANK: int = field(default_factory=lambda: _get_int("RAG_TOP_K_RERANK", 5, minimum=1))
     VECTOR_STORE_BACKEND: str = field(default_factory=lambda: os.getenv("VECTOR_STORE_BACKEND", "local"))
     DATABASE_URL: str = field(default_factory=lambda: os.getenv("DATABASE_URL", ""))
-    CHUNKS_PATH: str = field(default_factory=lambda: os.getenv("CHUNKS_PATH", "data/store/chunks.json"))
-    VECTORS_PATH: str = field(default_factory=lambda: os.getenv("VECTORS_PATH", "data/store/vectors.npy"))
+    STORE_DIR: str = field(
+        default_factory=lambda: os.getenv("STORE_DIR", str(Path(__file__).resolve().parents[1] / "data" / "store"))
+    )
+    CHUNKS_PATH: str = field(
+        default_factory=lambda: os.getenv(
+            "CHUNKS_PATH",
+            str(Path(os.getenv("STORE_DIR", str(Path(__file__).resolve().parents[1] / "data" / "store"))) / "chunks.json"),
+        )
+    )
+    VECTORS_PATH: str = field(
+        default_factory=lambda: os.getenv(
+            "VECTORS_PATH",
+            str(Path(os.getenv("STORE_DIR", str(Path(__file__).resolve().parents[1] / "data" / "store"))) / "vectors.npy"),
+        )
+    )
     JUDGE_PROVIDER: str = field(default_factory=lambda: os.getenv("JUDGE_PROVIDER", "groq"))
     JUDGE_MODEL: str = field(default_factory=lambda: os.getenv("JUDGE_MODEL", "llama-3.3-70b-versatile"))
 

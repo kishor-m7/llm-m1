@@ -114,6 +114,8 @@ def create_app(
             "environment": app_settings.APP_ENV,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "cache": app.state.cache.stats(),
+            "indexed_chunks": len(app.state.rag_pipeline.store.all_chunks()),
+            "embedding_provider": app_settings.EMBEDDING_PROVIDER,
         }
 
     @app.get("/models", tags=["System"])
