@@ -31,4 +31,13 @@ jobs:
         run: pytest -q
 
       - name: Run RAG evaluation gate
+        working-directory: llm-service/backend
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          EMBEDDING_PROVIDER: gemini
+          GEMINI_EMBEDDING_MODEL: gemini-embedding-001
+          RERANKER_PROVIDER: nvidia
+          RERANKER_MODEL: nvidia/nemotron-3.5-rerank-1b
         run: python eval.py --n 10 --min-score 0.70
