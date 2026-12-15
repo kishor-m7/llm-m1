@@ -18,16 +18,53 @@ const STATUS_STYLES = {
   },
 };
 
-export default function Header({ status, onRefresh }) {
+export default function Header({ status, onRefresh, activePage, onPageChange }) {
   const style = STATUS_STYLES[status] || STATUS_STYLES.offline;
 
   return (
     <header className="border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-        <div>
+        <div className="flex flex-wrap items-center gap-6">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             LLM Control Center
           </h1>
+
+          <nav className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => onPageChange?.("gateway")}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                activePage === "gateway"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Gateway Playground
+            </button>
+            <button
+              type="button"
+              onClick={() => onPageChange?.("document-qa")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                activePage === "document-qa"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              College Document Q&amp;A
+            </button>
+          </nav>
         </div>
 
         <div className="flex items-center gap-3">

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { fetchHealth, fetchModels } from "./api/client";
 import ChatPlayground from "./components/ChatPlayground";
+import DocumentQA from "./components/DocumentQA";
 import ExtractPlayground from "./components/ExtractPlayground";
 import Header from "./components/Header";
 import ProviderStatusPanel from "./components/ProviderStatusPanel";
@@ -15,6 +16,22 @@ export default function App() {
   const [apiStatus, setApiStatus] = useState("waking");
   const [providers, setProviders] = useState(DEFAULT_PROVIDERS);
   const [lastMeta, setLastMeta] = useState(null);
+  const [activePage, setActivePage] = useState(() =>
+    window.location.hash === "#/document-qa" ? "document-qa" : "gateway"
+  );
+
+  const handlePageChange = useCallback((page) => {
+    setActivePage(page);
+    window.location.hash = page === "document-qa" ? "#/document-qa" : "#/gateway";
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActivePage(window.location.hash === "#/document-qa" ? "document-qa" : "gateway");
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const checkBackend = useCallback(async () => {
     setApiStatus("waking");
@@ -41,15 +58,26 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Header status={apiStatus} onRefresh={checkBackend} />
+      <Header
+        status={apiStatus}
+        onRefresh={checkBackend}
+        activePage={activePage}
+        onPageChange={handlePageChange}
+      />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        <ProviderStatusPanel providers={providers} lastMeta={lastMeta} />
+        {activePage === "gateway" ? (
+          <>
+            <ProviderStatusPanel providers={providers} lastMeta={lastMeta} />
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ChatPlayground onMetaUpdate={setLastMeta} />
-          <ExtractPlayground onMetaUpdate={setLastMeta} />
-        </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <ChatPlayground onMetaUpdate={setLastMeta} />
+              <ExtractPlayground onMetaUpdate={setLastMeta} />
+            </div>
+          </>
+        ) : (
+          <DocumentQA />
+        )}
       </main>
     </div>
   );

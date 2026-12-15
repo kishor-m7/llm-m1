@@ -121,3 +121,23 @@ export async function extractStructuredData(text) {
   }
   return data;
 }
+
+export async function askDocument({ question, history = [] }) {
+  const response = await fetch(`${API_BASE_URL}/answer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, history }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : data.detail?.error || `HTTP ${response.status}`;
+    throw new Error(detail);
+  }
+
+  return {
+    answer: data.answer,
+    found: Boolean(data.found),
+    citations: Array.isArray(data.citations) ? data.citations : [],
+  };
+}
