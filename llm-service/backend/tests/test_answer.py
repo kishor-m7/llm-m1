@@ -73,12 +73,16 @@ def test_answer_endpoint_grounded_and_strips_hallucinated_citations(tmp_path) ->
     )
     client = TestClient(app)
 
-    res = client.post("/answer", json={"question": "What is the response cache TTL?", "history": []})
+    res = client.post("/answer", json={"question": "What is the response cache TTL?"})
     assert res.status_code == 200
     body = res.json()
+    assert body["status"] == "success"
     assert body["found"] is True
     assert "[p.2]" in body["answer"]
     assert "[p.99]" not in body["answer"]
+    assert "Sources:\n- guide.pdf, page 2" in body["answer"]
+    assert len(body["sources"]) >= 1
+    assert body["sources"][0] == {"source": "guide.pdf", "page_number": 2}
     assert len(body["citations"]) == 1
     assert body["citations"][0]["source"] == "guide.pdf"
     assert body["citations"][0]["page"] == 2
@@ -104,12 +108,15 @@ def test_gate_refusal_skips_llm_call(tmp_path) -> None:
     )
     client = TestClient(app)
 
-    res = client.post("/answer", json={"question": "What is the Berlin Wi-Fi password?", "history": []})
+    res = client.post("/answer", json={"question": "What is the Berlin Wi-Fi password?"})
     assert res.status_code == 200
     body = res.json()
+    assert body["status"] == "not_found"
     assert body["found"] is False
     assert body["answer"] == REFUSAL_ANSWER
+    assert body["sources"] == []
     assert body["citations"] == []
+    assert "Sources:" not in body["answer"]
     assert stub.calls == 0
 
 

@@ -2,7 +2,7 @@
 
 from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, ConfigDict, Field, validator
 
 
 def model_to_dict(model: BaseModel) -> dict[str, Any]:
@@ -103,23 +103,25 @@ class ExtractResponse(BaseModel):
     )
 
 
-class HistoryMessage(BaseModel):
+class HistoryTurn(BaseModel):
     role: Literal["user", "assistant"] = Field(..., description="Conversation role ('user' or 'assistant').")
     content: str = Field(..., min_length=1, max_length=16000, description="Message text.")
 
 
+HistoryMessage = HistoryTurn
+
+
 class AnswerRequest(BaseModel):
-    model_config = {
-        "json_schema_extra": {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "question": "What does BERT stand for?",
-                "history": [],
             }
         }
-    }
+    )
 
     question: str = Field(..., min_length=1, max_length=4000, description="User question to answer from documents.")
-    history: list[HistoryMessage] = Field(
+    history: list[HistoryTurn] = Field(
         default_factory=list,
         description="Prior conversation turns for follow-up query rewriting.",
     )
@@ -132,6 +134,11 @@ class AnswerRequest(BaseModel):
         return cleaned
 
 
+class SourceRef(BaseModel):
+    source: str = Field(..., description="Source document filename.")
+    page_number: int = Field(..., ge=1, description="1-based source page number.")
+
+
 class Citation(BaseModel):
     source: str = Field(..., description="Source document filename.")
     page: int = Field(..., ge=1, description="1-based source page number.")
@@ -139,6 +146,8 @@ class Citation(BaseModel):
 
 
 class AnswerResponse(BaseModel):
+    status: str = Field(..., description="'success' when grounded, 'not_found' when refused.")
     answer: str = Field(..., description="Grounded answer or refusal message.")
+    sources: list[SourceRef] = Field(default_factory=list, description="Deduplicated source references in rank order.")
     found: bool = Field(..., description="True when grounded in retrieved chunks, False when refused.")
     citations: list[Citation] = Field(default_factory=list, description="Verified citations from sent chunks.")

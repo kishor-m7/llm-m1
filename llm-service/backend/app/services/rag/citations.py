@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from app.schemas.request import Citation
+from app.schemas.request import Citation, SourceRef
 from app.services.rag.store import Chunk
 
 _PAGE_TAG_RE = re.compile(r"\[p\.(\d+)\]")
@@ -58,3 +58,28 @@ def verify_and_build_citations(
                 break
 
     return cleaned_answer, citations
+
+
+def build_sources_and_footer(sent_chunks: list[Chunk]) -> tuple[list[SourceRef], str]:
+    """Build deduplicated SourceRef list in retrieval rank order and a formatted Sources footer."""
+    seen: set[tuple[str, int]] = set()
+    sources: list[SourceRef] = []
+
+    for chunk in sent_chunks:
+        source_name = (
+            getattr(chunk, "source", None)
+            or getattr(chunk, "file_name", None)
+            or getattr(chunk, "doc_name", None)
+            or "Module_VI_Deep learning Models.pdf"
+        )
+        page_num = int(getattr(chunk, "page", None) or getattr(chunk, "page_number", 1))
+        key = (source_name, page_num)
+        if key not in seen:
+            seen.add(key)
+            sources.append(SourceRef(source=source_name, page_number=page_num))
+
+    if not sources:
+        return [], ""
+
+    footer_lines = ["Sources:", *[f"- {src.source}, page {src.page_number}" for src in sources]]
+    return sources, "\n".join(footer_lines)

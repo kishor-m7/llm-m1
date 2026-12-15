@@ -8,7 +8,7 @@ from typing import Optional
 from app.config import Settings
 from app.schemas.request import AnswerResponse, HistoryMessage
 from app.services.cache import ResponseCache
-from app.services.rag.citations import verify_and_build_citations
+from app.services.rag.citations import build_sources_and_footer, verify_and_build_citations
 from app.services.rag.embedder import Embedder
 from app.services.rag.reranker import Reranker
 from app.services.rag.retriever import HybridRetriever
@@ -94,7 +94,13 @@ class RAGPipeline:
         )
 
         if not candidates:
-            response = AnswerResponse(answer=REFUSAL_ANSWER, found=False, citations=[])
+            response = AnswerResponse(
+                status="not_found",
+                answer=REFUSAL_ANSWER,
+                sources=[],
+                found=False,
+                citations=[],
+            )
             if use_cache:
                 self.cache.set(cache_key, response.model_dump() if hasattr(response, "model_dump") else response.dict())
             return response
@@ -115,7 +121,13 @@ class RAGPipeline:
                 best_score,
                 self.settings.RERANK_THRESHOLD,
             )
-            response = AnswerResponse(answer=REFUSAL_ANSWER, found=False, citations=[])
+            response = AnswerResponse(
+                status="not_found",
+                answer=REFUSAL_ANSWER,
+                sources=[],
+                found=False,
+                citations=[],
+            )
             if use_cache:
                 self.cache.set(cache_key, response.model_dump() if hasattr(response, "model_dump") else response.dict())
             return response
@@ -131,11 +143,21 @@ class RAGPipeline:
 
         raw_answer = routed.content.strip()
         if REFUSAL_ANSWER.lower() in raw_answer.lower() or not raw_answer:
-            response = AnswerResponse(answer=REFUSAL_ANSWER, found=False, citations=[])
+            response = AnswerResponse(
+                status="not_found",
+                answer=REFUSAL_ANSWER,
+                sources=[],
+                found=False,
+                citations=[],
+            )
         else:
             verified_answer, citations = verify_and_build_citations(raw_answer, sent_chunks)
+            sources, footer = build_sources_and_footer(sent_chunks)
+            final_answer = f"{verified_answer}\n\n{footer}" if footer else verified_answer
             response = AnswerResponse(
-                answer=verified_answer,
+                status="success",
+                answer=final_answer,
+                sources=sources,
                 found=True,
                 citations=citations,
             )
