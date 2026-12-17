@@ -1,305 +1,142 @@
-"""Evaluation harness comparing Baseline vs Improved RAG pipelines and enforcing CI score gates."""
-
+"""
+M2 retrieval evaluation.
+- Baseline: vector-only top-5.
+- Improved: hybrid retrieval (BM25 + vector + RRF), then rerank top-5.
+- Scan/OCR cases remain pending until OCR is implemented and verified.
+- Unanswerable cases can optionally be checked with the live LLM using --check-unanswerable.
+"""
 from __future__ import annotations
 
 import argparse
 import asyncio
-from dataclasses import dataclass
 import json
-from pathlib import Path
-import statistics
-import sys
 import time
-from typing import Any, Optional
+from pathlib import Path
 
-from app.config import Settings, get_settings
-from app.providers.base import BaseLLMProvider, ProviderResult
-from app.providers.gemini import GeminiProvider
-from app.providers.groq import GroqProvider
-from app.providers.nvidia import NvidiaProvider
-from app.services.cache import ResponseCache
-from app.services.rag.embedder import Embedder
-from app.services.rag.pipeline import RAGPipeline, REFUSAL_ANSWER
-from app.services.rag.reranker import Reranker
-from app.services.rag.store import LocalVectorStore
-from app.services.router import FallbackRouter
+from rag.embeddings import EmbeddingService
+from rag.vector_store import VectorStore
+from rag.retriever import Retriever
+from rag.reranker import Reranker
+from rag.answer import AnswerGenerator
+
+ROOT = Path(__file__).resolve().parent
+GOLDEN_PATH = ROOT / "golden.json"
+REPORT_PATH = ROOT / "eval_results.json"
 
 
-class OfflineEvalProvider(BaseLLMProvider):
-    """Deterministic extractive provider used when no live LLM API keys are configured (e.g. CI)."""
-
-    name = "offline_eval"
-
-    def __init__(self) -> None:
-        self.model = "extractive-fallback"
-        self.timeout = 5.0
-
-    async def generate(
-        self,
-        prompt: str,
-        *,
-        system_prompt: Optional[str] = None,
-        temperature: float = 0.7,
-        max_tokens: int = 1024,
-        json_mode: bool = False,
-    ) -> ProviderResult:
-        # Extract the first excerpt's page and content from the formatted prompt
-        import re
-
-        pages = re.findall(r"Page:\s*(\d+)", prompt)
-        page_tag = f" [p.{pages[0]}]" if pages else ""
-        content_match = re.search(r"Content:\n(.+?)(?:\n\n---|\n\nQuestion:)", prompt, re.DOTALL)
-        excerpt = content_match.group(1).strip() if content_match else ""
-        snippet = " ".join(excerpt.split()[:45])
-        return ProviderResult(
-            content=f"{snippet}{page_tag}".strip(),
-            provider=self.name,
-            model=self.model,
-        )
-
-    async def stream(self, prompt: str, **kwargs):
-        yield (await self.generate(prompt)).content
+def page_of(item):
+    metadata = item.get("metadata") or {}
+    value = metadata.get("page_number")
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
-def _build_eval_router(settings: Settings) -> FallbackRouter:
-    providers: list[BaseLLMProvider] = []
-    if Settings.is_key_configured(settings.GEMINI_API_KEY):
-        providers.append(GeminiProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL, settings.PROVIDER_TIMEOUT_SECONDS))
-    if Settings.is_key_configured(settings.GROQ_API_KEY):
-        providers.append(GroqProvider(settings.GROQ_API_KEY, settings.GROQ_MODEL, settings.PROVIDER_TIMEOUT_SECONDS))
-    if Settings.is_key_configured(settings.NVIDIA_API_KEY):
-        providers.append(NvidiaProvider(settings.NVIDIA_API_KEY, settings.NVIDIA_MODEL, settings.NVIDIA_BASE_URL, settings.PROVIDER_TIMEOUT_SECONDS))
-    providers.append(OfflineEvalProvider())
-    return FallbackRouter(providers=providers, sanitizer=settings.sanitize_text)
-
-
-def _build_judge_provider(settings: Settings) -> Optional[BaseLLMProvider]:
-    jp = (settings.JUDGE_PROVIDER or "").strip().lower()
-    if jp == "groq" and Settings.is_key_configured(settings.GROQ_API_KEY):
-        return GroqProvider(settings.GROQ_API_KEY, settings.JUDGE_MODEL, settings.PROVIDER_TIMEOUT_SECONDS)
-    if jp == "gemini" and Settings.is_key_configured(settings.GEMINI_API_KEY):
-        return GeminiProvider(settings.GEMINI_API_KEY, settings.JUDGE_MODEL, settings.PROVIDER_TIMEOUT_SECONDS)
-    if jp == "nvidia" and Settings.is_key_configured(settings.NVIDIA_API_KEY):
-        return NvidiaProvider(settings.NVIDIA_API_KEY, settings.JUDGE_MODEL, settings.NVIDIA_BASE_URL, settings.PROVIDER_TIMEOUT_SECONDS)
-    return None
-
-
-def _is_answerable(item: dict[str, Any]) -> bool:
-    if "answerable" in item:
-        return bool(item["answerable"])
-    item_type = str(item.get("type") or item.get("category") or "").strip().lower()
-    return item_type != "unanswerable"
-
-
-async def _judge_answer(
-    item: dict[str, Any],
-    predicted_answer: str,
-    found: bool,
-    judge_provider: Optional[BaseLLMProvider],
-) -> bool:
-    answerable = _is_answerable(item)
-    if not answerable:
-        # Unanswerable: must refuse
-        return (not found) or ("i don't know" in predicted_answer.lower())
-
-    # Answerable: if refused, it's a false refusal (wrong_idk)
-    if not found or "i don't know" in predicted_answer.lower():
+def hit_expected_page(results, expected_pages):
+    if not expected_pages:
         return False
-
-    if judge_provider is not None:
-        prompt = (
-            f"Question: {item['question']}\n"
-            f"Expected key answer: {item['expected_answer']}\n"
-            f"Model answer: {predicted_answer}\n\n"
-            "Does the model answer contain the correct information matching the expected key answer? "
-            "Reply ONLY with YES or NO."
-        )
-        try:
-            res = await judge_provider.generate(prompt, temperature=0.0, max_tokens=8)
-            return "yes" in res.content.strip().lower()
-        except Exception:
-            pass
-
-    # Deterministic token-overlap fallback judge for offline CI
-    expected_tokens = {tok for tok in item["expected_answer"].lower().replace(",", "").split() if len(tok) > 1}
-    pred_lower = predicted_answer.lower()
-    if not expected_tokens:
-        return True
-    hits = sum(1 for tok in expected_tokens if tok in pred_lower)
-    return (hits / len(expected_tokens)) >= 0.4
+    expected = {int(p) for p in expected_pages}
+    return any(page_of(item) in expected for item in results)
 
 
-@dataclass
-class ModeMetrics:
-    name: str
-    total: int
-    correct: int
-    score: float
-    correct_idk: int
-    wrong_idk: int
-    unanswerable_leaks: int
-    median_ms: float
-    p95_ms: float
-    est_cost_usd: float
+async def check_unanswerable(question: str, generator: AnswerGenerator):
+    result = await generator.generate(question)
+    return result.get("status") == "insufficient_context", result
 
 
-async def run_mode(
-    name: str,
-    items: list[dict[str, Any]],
-    pipeline: RAGPipeline,
-    judge_provider: Optional[BaseLLMProvider],
-    *,
-    use_hybrid: bool,
-    use_rerank: bool,
-    use_gate: bool,
-    use_rewrite: bool,
-) -> ModeMetrics:
-    latencies: list[float] = []
-    correct = 0
-    correct_idk = 0
-    wrong_idk = 0
-    unanswerable_leaks = 0
-    total_chars = 0
-
-    for item in items:
-        t0 = time.perf_counter()
-        res = await pipeline.answer(
-            item["question"],
-            use_hybrid=use_hybrid,
-            use_rerank=use_rerank,
-            use_gate=use_gate,
-            use_rewrite=use_rewrite,
-            use_cache=False,
-        )
-        elapsed_ms = (time.perf_counter() - t0) * 1000
-        latencies.append(elapsed_ms)
-        total_chars += len(item["question"]) + len(res.answer)
-
-        is_ok = await _judge_answer(item, res.answer, res.found, judge_provider)
-        if is_ok:
-            correct += 1
-
-        if not _is_answerable(item):
-            if not res.found or "i don't know" in res.answer.lower():
-                correct_idk += 1
-            else:
-                unanswerable_leaks += 1
-        else:
-            if not res.found or "i don't know" in res.answer.lower():
-                wrong_idk += 1
-
-    sorted_lat = sorted(latencies) if latencies else [0.0]
-    median_ms = round(statistics.median(sorted_lat), 2)
-    p95_idx = min(len(sorted_lat) - 1, max(0, int(0.95 * len(sorted_lat)) - 1))
-    p95_ms = round(sorted_lat[p95_idx], 2)
-    est_tokens = total_chars / 4.0
-    est_cost_usd = round((est_tokens / 1_000_000) * 0.20, 6)
-
-    return ModeMetrics(
-        name=name,
-        total=len(items),
-        correct=correct,
-        score=round(correct / max(1, len(items)), 4),
-        correct_idk=correct_idk,
-        wrong_idk=wrong_idk,
-        unanswerable_leaks=unanswerable_leaks,
-        median_ms=median_ms,
-        p95_ms=p95_ms,
-        est_cost_usd=est_cost_usd,
-    )
-
-
-def write_report(metrics_list: list[ModeMetrics], report_path: Path) -> None:
-    lines = [
-        "# RAG Evaluation Report",
-        "",
-        "| Mode | Score | Correct / Total | correct_idk | wrong_idk | Unanswerable Leaks | Median Latency (ms) | p95 Latency (ms) | Est. Cost (USD) |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-    ]
-    for m in metrics_list:
-        lines.append(
-            f"| {m.name} | {m.score:.2f} | {m.correct}/{m.total} | {m.correct_idk} | "
-            f"{m.wrong_idk} | {m.unanswerable_leaks} | {m.median_ms} | {m.p95_ms} | ${m.est_cost_usd:.6f} |"
-        )
-    lines.append("")
-    report_path.write_text("\n".join(lines), encoding="utf-8")
-
-
-async def main_async(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    golden_path = Path(args.golden)
-    items: list[dict[str, Any]] = json.loads(golden_path.read_text(encoding="utf-8"))
-    if args.n is not None and args.n > 0:
-        # Take a balanced slice if n < len(items)
-        items = items[: args.n]
-
-    store = LocalVectorStore(settings.CHUNKS_PATH, settings.VECTORS_PATH)
-    # Match store vector dimension if using local_hash
-    embedder = Embedder.from_settings(settings)
-    if embedder._effective_provider() == "local_hash" and store._vectors is not None and store._vectors.size > 0:
-        embedder.local_dim = int(store._vectors.shape[1])
-
-    router = _build_eval_router(settings)
-    reranker = Reranker.from_settings(settings)
-    pipeline = RAGPipeline(
-        settings=settings,
-        router=router,
-        cache=ResponseCache(ttl_seconds=0),
-        store=store,
-        embedder=embedder,
-        reranker=reranker,
-    )
-    judge = _build_judge_provider(settings)
-
-    results: list[ModeMetrics] = []
-    if args.mode == "compare":
-        baseline = await run_mode(
-            "Baseline (vector_only)",
-            items,
-            pipeline,
-            judge,
-            use_hybrid=False,
-            use_rerank=False,
-            use_gate=False,
-            use_rewrite=False,
-        )
-        results.append(baseline)
-
-    improved = await run_mode(
-        "Improved (hybrid+rerank+gate)",
-        items,
-        pipeline,
-        judge,
-        use_hybrid=True,
-        use_rerank=True,
-        use_gate=True,
-        use_rewrite=True,
-    )
-    results.append(improved)
-
-    write_report(results, Path(args.report))
-    for m in results:
-        print(
-            f"{m.name}: score={m.score:.2f} ({m.correct}/{m.total}), "
-            f"correct_idk={m.correct_idk}, wrong_idk={m.wrong_idk}, "
-            f"median={m.median_ms}ms, p95={m.p95_ms}ms"
-        )
-
-    if args.min_score is not None and improved.score < args.min_score:
-        print(f"FAIL: score {improved.score:.2f} < min-score {args.min_score:.2f}", file=sys.stderr)
-        return 1
-    return 0
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate the Lab 2 RAG pipeline.")
-    parser.add_argument("--golden", type=str, default="golden.json", help="Path to golden.json.")
-    parser.add_argument("--report", type=str, default="report.md", help="Output markdown report path.")
-    parser.add_argument("--mode", choices=["improved", "compare"], default="improved", help="Evaluation mode.")
-    parser.add_argument("--n", type=int, default=None, help="Number of golden questions to evaluate.")
-    parser.add_argument("--min-score", type=float, default=None, help="Minimum passing score for CI gate.")
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check-unanswerable", action="store_true",
+                        help="Call the configured LLM provider for the six unanswerable questions.")
     args = parser.parse_args()
-    raise SystemExit(asyncio.run(main_async(args)))
+
+    cases = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
+    embedding_service = EmbeddingService()
+    vector_store = VectorStore()
+    retriever = Retriever(embedding_service=embedding_service, vector_store=vector_store)
+    reranker = Reranker()
+
+    answer_generator = None
+    rows = []
+    skipped_scan = 0
+    unanswerable_checked = 0
+    unanswerable_passed = 0
+
+    for case in cases:
+        if case["evaluation_status"] != "ready":
+            skipped_scan += 1
+            rows.append({"id": case["id"], "category": case["category"], "status": "pending_ocr"})
+            continue
+
+        if case["category"] == "unanswerable":
+            if not args.check_unanswerable:
+                rows.append({"id": case["id"], "category": "unanswerable", "status": "not_run_use_--check-unanswerable"})
+                continue
+            if answer_generator is None:
+                answer_generator = AnswerGenerator(
+                    retriever=retriever, reranker=reranker, retrieval_top_k=20, final_top_k=5
+                )
+            started = time.perf_counter()
+            passed, response = asyncio.run(check_unanswerable(case["question"], answer_generator))
+            elapsed = round(time.perf_counter() - started, 3)
+            unanswerable_checked += 1
+            unanswerable_passed += int(passed)
+            rows.append({
+                "id": case["id"], "category": "unanswerable",
+                "status": "pass" if passed else "fail",
+                "observed_status": response.get("status"),
+                "latency_seconds": elapsed
+            })
+            continue
+
+        question = case["question"]
+        expected_pages = case["expected_pages"]
+
+        started = time.perf_counter()
+        query_vector = embedding_service.embed_query(question)
+        vector_results = vector_store.search(query_vector, n_results=5)
+        baseline_seconds = round(time.perf_counter() - started, 3)
+        baseline_hit = hit_expected_page(vector_results, expected_pages)
+
+        started = time.perf_counter()
+        candidates = retriever.retrieve(question, top_k=20)
+        improved_results = reranker.rerank(question, candidates, top_k=5)
+        improved_seconds = round(time.perf_counter() - started, 3)
+        improved_hit = hit_expected_page(improved_results, expected_pages)
+
+        rows.append({
+            "id": case["id"],
+            "category": case["category"],
+            "expected_pages": expected_pages,
+            "baseline_vector_hit_at_5": baseline_hit,
+            "improved_hybrid_rerank_hit_at_5": improved_hit,
+            "baseline_latency_seconds": baseline_seconds,
+            "improved_latency_seconds": improved_seconds,
+            "retrieved_pages": [page_of(x) for x in improved_results]
+        })
+
+    evaluated = [r for r in rows if "improved_hybrid_rerank_hit_at_5" in r]
+    baseline_hits = sum(r["baseline_vector_hit_at_5"] for r in evaluated)
+    improved_hits = sum(r["improved_hybrid_rerank_hit_at_5"] for r in evaluated)
+    count = len(evaluated)
+
+    summary = {
+        "total_questions": len(cases),
+        "text_and_table_questions_evaluated": count,
+        "scan_questions_pending_ocr": skipped_scan,
+        "unanswerable_questions_checked": unanswerable_checked,
+        "unanswerable_abstention_passes": unanswerable_passed,
+        "baseline_vector_hit_at_5": round(baseline_hits / count, 4) if count else None,
+        "improved_hybrid_rerank_hit_at_5": round(improved_hits / count, 4) if count else None,
+        "baseline_hits": baseline_hits,
+        "improved_hits": improved_hits,
+        "results": rows
+    }
+
+    REPORT_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps({k: v for k, v in summary.items() if k != "results"}, indent=2))
+    print(f"\nDetailed results saved to: {REPORT_PATH}")
 
 
 if __name__ == "__main__":

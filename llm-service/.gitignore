@@ -2,15 +2,13 @@
 .env
 .env.*
 !.env.example
-frontend/.env
-frontend/.env.*
-!frontend/.env.example
 
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 .venv/
+.venv_old/
 venv/
 env/
 .pytest_cache/
@@ -20,9 +18,16 @@ htmlcov/
 dist/
 build/
 
+# Runtime SQLite cache (keep vector_db/chroma.sqlite3 tracked)
+cache.db
+cache.db-journal
+cache.db-wal
+cache.db-shm
+
 # Frontend
-frontend/node_modules/
-frontend/dist/
+node_modules/
+.vite/
+npm-debug.log*
 
 # IDE & OS
 .vscode/

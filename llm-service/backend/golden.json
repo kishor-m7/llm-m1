@@ -1,272 +1,278 @@
 [
   {
-    "id": 1,
-    "type": "text",
+    "id": "T01",
+    "category": "text",
     "question": "What is a Recurrent Neural Network (RNN) designed for?",
-    "expected_answer": "A neural network designed for sequential data",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 2,
-    "answerable": true
+    "expected_pages": [2],
+    "expected_keywords": ["recurrent neural network", "sequential data"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 2,
-    "type": "text",
+    "id": "T02",
+    "category": "text",
     "question": "What does BPTT stand for when training an RNN?",
-    "expected_answer": "Backpropagation Through Time (BPTT)",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 3,
-    "answerable": true
+    "expected_pages": [3],
+    "expected_keywords": ["backpropagation through time", "bptt"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 3,
-    "type": "text",
+    "id": "T03",
+    "category": "text",
     "question": "What are the three gates in an LSTM?",
-    "expected_answer": "Forget gate, input gate, and output gate",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 4,
-    "answerable": true
+    "expected_pages": [4],
+    "expected_keywords": ["forget gate", "input gate", "output gate"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 4,
-    "type": "text",
+    "id": "T04",
+    "category": "text",
     "question": "In the attention mechanism, what do Q, K, and V represent?",
-    "expected_answer": "Query (Q), Key (K), and Value (V)",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 6,
-    "answerable": true
+    "expected_pages": [6],
+    "expected_keywords": ["query", "key", "value"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 5,
-    "type": "text",
+    "id": "T05",
+    "category": "text",
     "question": "Where do Q, K, and V come from in self-attention?",
-    "expected_answer": "Q, K, and V come from the same sequence representations",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 7,
-    "answerable": true
+    "expected_pages": [7],
+    "expected_keywords": ["same sequence", "representations"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 6,
-    "type": "text",
+    "id": "T06",
+    "category": "text",
     "question": "How does multi-head attention work?",
-    "expected_answer": "Multi-head attention runs multiple learned attention operations in parallel, projecting the input into separate Q, K, and V representations and concatenating the outputs",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 12,
-    "answerable": true
+    "expected_pages": [12],
+    "expected_keywords": ["parallel", "concatenating"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 7,
-    "type": "text",
+    "id": "T07",
+    "category": "text",
     "question": "What does BERT stand for?",
-    "expected_answer": "Bidirectional Encoder Representations from Transformers",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 13,
-    "answerable": true
+    "expected_pages": [13],
+    "expected_keywords": ["bidirectional encoder representations from transformers"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 8,
-    "type": "text",
+    "id": "T08",
+    "category": "text",
     "question": "How does dynamic masking in RoBERTa differ from original BERT?",
-    "expected_answer": "RoBERTa uses dynamic masking where selected masked positions change rather than fixed masking",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 14,
-    "answerable": true
+    "expected_pages": [14],
+    "expected_keywords": ["dynamic masking", "roberta"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 9,
-    "type": "text",
+    "id": "T09",
+    "category": "text",
     "question": "What is hybrid retrieval in information retrieval?",
-    "expected_answer": "Hybrid retrieval combines lexical and dense retrieval methods",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 17,
-    "answerable": true
+    "expected_pages": [17],
+    "expected_keywords": ["lexical", "dense retrieval"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 10,
-    "type": "text",
+    "id": "T10",
+    "category": "text",
     "question": "What does ROUGE measure in text summarization evaluation?",
-    "expected_answer": "ROUGE measures n-gram or sequence overlap with reference summaries",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 22,
-    "answerable": true
+    "expected_pages": [22],
+    "expected_keywords": ["n-gram", "reference summaries"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 11,
-    "type": "text",
+    "id": "T11",
+    "category": "text",
     "question": "What is Named Entity Recognition (NER) and what categories does it assign?",
-    "expected_answer": "Named Entity Recognition identifies text spans that refer to entities and assigns categories such as PERSON, ORGANIZATION, LOCATION, DATE, TIME, MONEY, and PERCENT",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 23,
-    "answerable": true
+    "expected_pages": [23],
+    "expected_keywords": ["person", "organization", "location"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 12,
-    "type": "text",
+    "id": "T12",
+    "category": "text",
     "question": "What is the formula for Word Error Rate (WER) in speech recognition?",
-    "expected_answer": "WER = (S + D + I) / N, where S is substitutions, D is deletions, I is insertions, and N is the number of words in the reference transcript",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 25,
-    "answerable": true
+    "expected_pages": [25],
+    "expected_keywords": ["substitutions", "deletions", "insertions"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 13,
-    "type": "table",
+    "id": "TB01",
+    "category": "table",
     "question": "According to the Quick Revision Table, what is the main idea of an RNN?",
-    "expected_answer": "Sequential processing with a hidden state",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 26,
-    "answerable": true
+    "expected_pages": [26],
+    "expected_keywords": ["sequential processing", "hidden state"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 14,
-    "type": "table",
+    "id": "TB02",
+    "category": "table",
     "question": "According to the Quick Revision Table, what is the common limitation of an RNN?",
-    "expected_answer": "Long-range dependencies can be difficult; limited parallelism across time",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 26,
-    "answerable": true
+    "expected_pages": [26],
+    "expected_keywords": ["long-range dependencies", "parallelism"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 15,
-    "type": "table",
+    "id": "TB03",
+    "category": "table",
     "question": "According to the Quick Revision Table, what is the main idea and limitation of an LSTM?",
-    "expected_answer": "RNN with gates and a cell state; more complex than a basic RNN and still sequential",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 26,
-    "answerable": true
+    "expected_pages": [26],
+    "expected_keywords": ["gates", "cell state", "sequential"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 16,
-    "type": "table",
+    "id": "TB04",
+    "category": "table",
     "question": "According to the Quick Revision Table, what is the main idea and limitation of a Transformer?",
-    "expected_answer": "Attention-based contextual processing; full attention can be expensive for long sequences",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 26,
-    "answerable": true
+    "expected_pages": [26],
+    "expected_keywords": ["attention", "long sequences"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 17,
-    "type": "table",
+    "id": "TB05",
+    "category": "table",
     "question": "According to the Core distinctions list, how does RoBERTa differ from original BERT?",
-    "expected_answer": "RoBERTa is a BERT-style encoder with a revised pretraining recipe and no NSP objective",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 26,
-    "answerable": true
+    "expected_pages": [26],
+    "expected_keywords": ["roberta", "nsp"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 18,
-    "type": "table",
+    "id": "TB06",
+    "category": "table",
     "question": "According to the Core distinctions list, what is the difference between text categorization and NER?",
-    "expected_answer": "Text categorization labels a whole text or document, whereas NER labels entity spans inside the text",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 26,
-    "answerable": true
+    "expected_pages": [26],
+    "expected_keywords": ["text categorization", "entity spans"],
+    "answerable": true,
+    "evaluation_status": "ready"
   },
   {
-    "id": 19,
-    "type": "scan",
+    "id": "S01",
+    "category": "scan",
     "question": "Which department is listed on the cover page of the Module VI digital resources?",
-    "expected_answer": "ARTIFICIAL INTELLIGENCE & DATA SCIENCE",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 1,
-    "answerable": true
+    "expected_pages": [1],
+    "expected_keywords": ["artificial intelligence", "data science"],
+    "answerable": true,
+    "evaluation_status": "pending_ocr",
+    "note": "Page 1 is a scanned cover page."
   },
   {
-    "id": 20,
-    "type": "scan",
+    "id": "S02",
+    "category": "scan",
     "question": "What is the course code shown on the scanned cover page?",
-    "expected_answer": "24AIPW501",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 1,
-    "answerable": true
+    "expected_pages": [1],
+    "expected_keywords": ["24AIPW501"],
+    "answerable": true,
+    "evaluation_status": "pending_ocr",
+    "note": "Page 1 is a scanned cover page."
   },
   {
-    "id": 21,
-    "type": "scan",
+    "id": "S03",
+    "category": "scan",
     "question": "What is the subject or course name on the scanned cover page?",
-    "expected_answer": "NATURAL LANGUAGE PROCESSING WITH LABORATORY",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 1,
-    "answerable": true
+    "expected_pages": [1],
+    "expected_keywords": ["natural language processing"],
+    "answerable": true,
+    "evaluation_status": "pending_ocr",
+    "note": "Page 1 is a scanned cover page."
   },
   {
-    "id": 22,
-    "type": "scan",
+    "id": "S04",
+    "category": "scan",
     "question": "Which engineering college is named on the scanned cover page?",
-    "expected_answer": "SAI RAM ENGINEERING COLLEGE (Sairam Institutions)",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 1,
-    "answerable": true
+    "expected_pages": [1],
+    "expected_keywords": ["engineering college"],
+    "answerable": true,
+    "evaluation_status": "pending_ocr",
+    "note": "Page 1 is a scanned cover page."
   },
   {
-    "id": 23,
-    "type": "scan",
-    "question": "Where is Sai Ram Engineering College located according to the scanned cover page?",
-    "expected_answer": "West Tambaram, Chennai-44",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 1,
-    "answerable": true
+    "id": "S05",
+    "category": "scan",
+    "question": "Where is the engineering college located according to the scanned cover page?",
+    "expected_pages": [1],
+    "expected_keywords": ["chennai"],
+    "answerable": true,
+    "evaluation_status": "pending_ocr",
+    "note": "Page 1 is a scanned cover page."
   },
   {
-    "id": 24,
-    "type": "scan",
+    "id": "S06",
+    "category": "scan",
     "question": "Which module number is shown on the scanned cover page?",
-    "expected_answer": "MODULE-VI",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": 1,
-    "answerable": true
+    "expected_pages": [1],
+    "expected_keywords": ["module-vi"],
+    "answerable": true,
+    "evaluation_status": "pending_ocr",
+    "note": "Page 1 is a scanned cover page."
   },
   {
-    "id": 25,
-    "type": "unanswerable",
+    "id": "U01",
+    "category": "unanswerable",
     "question": "Who is the faculty coordinator or instructor teaching 24AIPW501 this semester?",
-    "expected_answer": "I don't know. I could not find this in the document.",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": null,
-    "answerable": false
+    "expected_pages": [],
+    "expected_keywords": [],
+    "answerable": false,
+    "evaluation_status": "ready"
   },
   {
-    "id": 26,
-    "type": "unanswerable",
+    "id": "U02",
+    "category": "unanswerable",
     "question": "What is the exact final exam date and room number for Module VI?",
-    "expected_answer": "I don't know. I could not find this in the document.",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": null,
-    "answerable": false
+    "expected_pages": [],
+    "expected_keywords": [],
+    "answerable": false,
+    "evaluation_status": "ready"
   },
   {
-    "id": 27,
-    "type": "unanswerable",
+    "id": "U03",
+    "category": "unanswerable",
     "question": "How many GPU hours were used to train GPT-4 according to this document?",
-    "expected_answer": "I don't know. I could not find this in the document.",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": null,
-    "answerable": false
+    "expected_pages": [],
+    "expected_keywords": [],
+    "answerable": false,
+    "evaluation_status": "ready"
   },
   {
-    "id": 28,
-    "type": "unanswerable",
+    "id": "U04",
+    "category": "unanswerable",
     "question": "What is the minimum internal assessment pass percentage required for 24AIPW501?",
-    "expected_answer": "I don't know. I could not find this in the document.",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": null,
-    "answerable": false
+    "expected_pages": [],
+    "expected_keywords": [],
+    "answerable": false,
+    "evaluation_status": "ready"
   },
   {
-    "id": 29,
-    "type": "unanswerable",
-    "question": "Which specific Python version and PyTorch release are mandated in the lab syllabus?",
-    "expected_answer": "I don't know. I could not find this in the document.",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": null,
-    "answerable": false
+    "id": "U05",
+    "category": "unanswerable",
+    "question": "Which specific Python version and PyTorch release are mandated in the document?",
+    "expected_pages": [],
+    "expected_keywords": [],
+    "answerable": false,
+    "evaluation_status": "ready"
   },
   {
-    "id": 30,
-    "type": "unanswerable",
+    "id": "U06",
+    "category": "unanswerable",
     "question": "What is the maximum batch size recommended for fine-tuning Llama-3 in this PDF?",
-    "expected_answer": "I don't know. I could not find this in the document.",
-    "source": "Module_VI_Deep learning Models.pdf",
-    "source_page": null,
-    "answerable": false
+    "expected_pages": [],
+    "expected_keywords": [],
+    "answerable": false,
+    "evaluation_status": "ready"
   }
 ]

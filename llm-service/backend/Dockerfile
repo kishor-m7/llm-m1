@@ -1,23 +1,21 @@
-FROM python:3.12-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PORT=8000
+FROM python:3.13-slim
 
 WORKDIR /app
 
-# Create non-root user for security
-RUN adduser --disabled-password --gecos "" appuser
+# Install uv
+RUN pip install --no-cache-dir uv
 
-COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+# Install dependencies from the locked project configuration
+COPY pyproject.toml uv.lock ./
 
-COPY app ./app
+RUN uv sync --frozen --no-dev --no-install-project
 
-RUN chown -R appuser:appuser /app
-USER appuser
+# Make the virtual environment available
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Copy application code, data and prebuilt vector database
+COPY . .
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

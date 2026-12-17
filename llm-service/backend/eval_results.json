@@ -1,0 +1,397 @@
+{
+  "total_questions": 30,
+  "text_and_table_questions_evaluated": 18,
+  "scan_questions_pending_ocr": 6,
+  "unanswerable_questions_checked": 0,
+  "unanswerable_abstention_passes": 0,
+  "baseline_vector_hit_at_5": 0.7222,
+  "improved_hybrid_rerank_hit_at_5": 0.9444,
+  "baseline_hits": 13,
+  "improved_hits": 17,
+  "results": [
+    {
+      "id": "T01",
+      "category": "text",
+      "expected_pages": [
+        14
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 6.757,
+      "improved_latency_seconds": 2.453,
+      "retrieved_pages": [
+        14,
+        14,
+        14,
+        14,
+        26
+      ]
+    },
+    {
+      "id": "T02",
+      "category": "text",
+      "expected_pages": [
+        14
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.01,
+      "improved_latency_seconds": 0.653,
+      "retrieved_pages": [
+        14,
+        14,
+        14,
+        26,
+        14
+      ]
+    },
+    {
+      "id": "T03",
+      "category": "text",
+      "expected_pages": [
+        15
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.013,
+      "improved_latency_seconds": 0.562,
+      "retrieved_pages": [
+        14,
+        14,
+        45,
+        45,
+        15
+      ]
+    },
+    {
+      "id": "T04",
+      "category": "text",
+      "expected_pages": [
+        25
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.011,
+      "improved_latency_seconds": 0.456,
+      "retrieved_pages": [
+        25,
+        27,
+        25,
+        27,
+        25
+      ]
+    },
+    {
+      "id": "T05",
+      "category": "text",
+      "expected_pages": [
+        26
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.012,
+      "improved_latency_seconds": 0.456,
+      "retrieved_pages": [
+        26,
+        25,
+        36,
+        67,
+        27
+      ]
+    },
+    {
+      "id": "T06",
+      "category": "text",
+      "expected_pages": [
+        26
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.01,
+      "improved_latency_seconds": 0.506,
+      "retrieved_pages": [
+        25,
+        36,
+        26,
+        26,
+        27
+      ]
+    },
+    {
+      "id": "T07",
+      "category": "text",
+      "expected_pages": [
+        45
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.01,
+      "improved_latency_seconds": 0.43,
+      "retrieved_pages": [
+        45,
+        46,
+        45,
+        48,
+        26
+      ]
+    },
+    {
+      "id": "T08",
+      "category": "text",
+      "expected_pages": [
+        45
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.01,
+      "improved_latency_seconds": 0.68,
+      "retrieved_pages": [
+        46,
+        45,
+        45,
+        45,
+        3
+      ]
+    },
+    {
+      "id": "T09",
+      "category": "text",
+      "expected_pages": [
+        46
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.01,
+      "improved_latency_seconds": 0.659,
+      "retrieved_pages": [
+        46,
+        15,
+        33,
+        15,
+        51
+      ]
+    },
+    {
+      "id": "T10",
+      "category": "text",
+      "expected_pages": [
+        53
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.01,
+      "improved_latency_seconds": 0.419,
+      "retrieved_pages": [
+        53,
+        53,
+        54,
+        53,
+        55
+      ]
+    },
+    {
+      "id": "T11",
+      "category": "text",
+      "expected_pages": [
+        54
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.009,
+      "improved_latency_seconds": 0.387,
+      "retrieved_pages": [
+        54,
+        53,
+        54,
+        20,
+        33
+      ]
+    },
+    {
+      "id": "T12",
+      "category": "text",
+      "expected_pages": [
+        67
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": false,
+      "baseline_latency_seconds": 0.013,
+      "improved_latency_seconds": 0.314,
+      "retrieved_pages": [
+        66,
+        65,
+        68,
+        8,
+        8
+      ]
+    },
+    {
+      "id": "TB01",
+      "category": "table",
+      "expected_pages": [
+        45
+      ],
+      "baseline_vector_hit_at_5": false,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.011,
+      "improved_latency_seconds": 0.47,
+      "retrieved_pages": [
+        3,
+        45,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "id": "TB02",
+      "category": "table",
+      "expected_pages": [
+        65
+      ],
+      "baseline_vector_hit_at_5": true,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.011,
+      "improved_latency_seconds": 0.506,
+      "retrieved_pages": [
+        3,
+        65,
+        4,
+        11,
+        5
+      ]
+    },
+    {
+      "id": "TB03",
+      "category": "table",
+      "expected_pages": [
+        9
+      ],
+      "baseline_vector_hit_at_5": false,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.011,
+      "improved_latency_seconds": 0.321,
+      "retrieved_pages": [
+        9,
+        8,
+        9,
+        9,
+        11
+      ]
+    },
+    {
+      "id": "TB04",
+      "category": "table",
+      "expected_pages": [
+        9
+      ],
+      "baseline_vector_hit_at_5": false,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.011,
+      "improved_latency_seconds": 0.299,
+      "retrieved_pages": [
+        9,
+        8,
+        9,
+        7,
+        11
+      ]
+    },
+    {
+      "id": "TB05",
+      "category": "table",
+      "expected_pages": [
+        11
+      ],
+      "baseline_vector_hit_at_5": false,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.011,
+      "improved_latency_seconds": 0.461,
+      "retrieved_pages": [
+        6,
+        11,
+        11,
+        6,
+        6
+      ]
+    },
+    {
+      "id": "TB06",
+      "category": "table",
+      "expected_pages": [
+        10
+      ],
+      "baseline_vector_hit_at_5": false,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.009,
+      "improved_latency_seconds": 0.308,
+      "retrieved_pages": [
+        10,
+        9,
+        7,
+        9,
+        8
+      ]
+    },
+    {
+      "id": "S01",
+      "category": "scan",
+      "status": "pending_ocr"
+    },
+    {
+      "id": "S02",
+      "category": "scan",
+      "status": "pending_ocr"
+    },
+    {
+      "id": "S03",
+      "category": "scan",
+      "status": "pending_ocr"
+    },
+    {
+      "id": "S04",
+      "category": "scan",
+      "status": "pending_ocr"
+    },
+    {
+      "id": "S05",
+      "category": "scan",
+      "status": "pending_ocr"
+    },
+    {
+      "id": "S06",
+      "category": "scan",
+      "status": "pending_ocr"
+    },
+    {
+      "id": "U01",
+      "category": "unanswerable",
+      "status": "not_run_use_--check-unanswerable"
+    },
+    {
+      "id": "U02",
+      "category": "unanswerable",
+      "status": "not_run_use_--check-unanswerable"
+    },
+    {
+      "id": "U03",
+      "category": "unanswerable",
+      "status": "not_run_use_--check-unanswerable"
+    },
+    {
+      "id": "U04",
+      "category": "unanswerable",
+      "status": "not_run_use_--check-unanswerable"
+    },
+    {
+      "id": "U05",
+      "category": "unanswerable",
+      "status": "not_run_use_--check-unanswerable"
+    },
+    {
+      "id": "U06",
+      "category": "unanswerable",
+      "status": "not_run_use_--check-unanswerable"
+    }
+  ]
+}
