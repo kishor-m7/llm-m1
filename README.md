@@ -1,198 +1,162 @@
-# Multi-Provider LLM Service 
+# Multi-Provider LLM Service & Grounded RAG
 
-A production-style, modular **LLM Gateway** built with FastAPI and Python 3.12 that gives multiple client applications a unified interface to Google Gemini, Groq, and NVIDIA NIM with automatic fallback routing, Server-Sent Events (SSE) streaming, Pydantic-validated structured extraction, and TTL response caching.
+A FastAPI backend and React frontend providing a unified interface to **Google Gemini**, **Groq**, and **NVIDIA NIM** via the `AsyncOpenAI` client, featuring automatic fallback routing, Server-Sent Events (SSE) streaming, Pydantic-validated structured extraction, SQLite TTL caching, and a hybrid **ChromaDB + BM25 + CrossEncoder** RAG pipeline.
 
-## Project Overview
-
-Instead of coupling every application directly to a single AI vendor SDK, this service centralizes LLM communication behind a reusable REST and SSE gateway:
-
-- **Primary Provider**: Google Gemini (`gemini-2.5-flash`)
-- **First Fallback**: Groq (`llama-3.3-70b-versatile`)
-- **Second Fallback**: NVIDIA NIM (`meta/llama-3.1-8b-instruct`)
-
-If Gemini fails (timeout, rate limit, auth error, or outage), the router automatically falls back to Groq, and if Groq fails, to NVIDIA—while redacting API keys from all logs and error payloads.
-
-##  Architecture Diagram
+## Architecture
 
 ```mermaid
 flowchart LR
-    Client["Client Apps / React Dashboard"] --> API["FastAPI Gateway (app/main.py)"]
-    API --> ChatRoute["POST /chat (SSE & JSON)"]
-    API --> ExtractRoute["POST /extract (Validated JSON)"]
-    API --> SysRoute["GET /health & GET /models"]
+    Client["Client Apps / Swagger UI / Frontend"] --> API["FastAPI App (main.py)"]
+    API --> ChatRoute["POST /chat (SSE Stream)"]
+    API --> ExtractRoute["POST /extract (JSON Extraction)"]
+    API --> RagRoute["POST /rag/answer (Grounded RAG)"]
+    API --> CacheRoute["GET /cache/stats & POST /cache/cleanup"]
 
-    ChatRoute --> Cache["In-Memory TTL Cache (cache.py)"]
+    ChatRoute --> Cache["SQLite TTL Cache (cache.py / cache.db)"]
     ExtractRoute --> Cache
 
     ChatRoute --> Router["Fallback Router (router.py)"]
     ExtractRoute --> Router
+    RagRoute --> AnswerGen["AnswerGenerator (rag/answer.py)"]
 
-    Router -->|Priority 1| Gemini["Gemini Provider (google-genai)"]
-    Router -->|Priority 2| Groq["Groq Provider (groq SDK)"]
-    Router -->|Priority 3| Nvidia["NVIDIA Provider (HTTPX / NIM)"]
+    AnswerGen --> Retriever["Hybrid Retriever: ChromaDB + BM25 RRF (rag/retriever.py)"]
+    Retriever --> VectorDB["ChromaDB (vector_db/chroma.sqlite3)"]
+    AnswerGen --> Reranker["CrossEncoder Reranker (rag/reranker.py)"]
+    AnswerGen --> Router
+
+    Router -->|Priority 1| Gemini["Gemini (AsyncOpenAI)"]
+    Router -->|Priority 2| Groq["Groq (AsyncOpenAI)"]
+    Router -->|Priority 3| Nvidia["NVIDIA NIM (AsyncOpenAI)"]
 ```
 
 ## Features
 
-- **Streaming & Non-Streaming Chat (`POST /chat`)**: Incremental token streaming via Server-Sent Events (`metadata`, `chunk`, `done`, `error`) plus a synchronous JSON mode for testing.
-- **Structured Information Extraction (`POST /extract`)**: Converts unstructured text into Pydantic-validated JSON (`name`, `amount`, `date`), strips accidental markdown code fences, tracks `missing_fields`, and rejects unstructured prose.
-- **Centralized Fallback Routing**: Sequential `Gemini -> Groq -> NVIDIA` execution with timeout handling, rate-limit classification, provider attribution, and secret redaction.
-- **Normalized TTL Response Cache**: SHA-256 keyed in-memory LRU/TTL cache with hit/miss tracking; never caches failed responses or incomplete streams.
-- **Operational Endpoints**: `GET /health` for Render health checks and cache stats, and `GET /models` for non-sensitive provider availability.
-- **Bonus Frontend Dashboard**: React + Vite + Tailwind CSS LLM Control Center with Render cold-start wake-up indicator, streaming playground, extraction tester, and live provider/latency telemetry.
+- **Unified Multi-Provider Client & Fallback Routing (`providers.py`, `router.py`)**: Uses `AsyncOpenAI` with provider-specific `base_url` values and routes requests in strict `Gemini -> Groq -> NVIDIA` order for both synchronous and streaming calls.
+- **Streaming Chat (`POST /chat`)**: Streams SSE chunks (`start`, `token`, `done`, `error`, `[DONE]`) with SQLite cache replay on repeat queries.
+- **Structured Payment Extraction (`POST /extract`)**: Extracts `{"payments": [{"name", "amount", "currency", "date"}]}` validated via Pydantic (`ExtractedData` / `Payment`) with IST (`Asia/Kolkata`) relative-date resolution.
+- **Grounded Document Q&A (`POST /rag/answer`)**:
+  - **PDF Parsing (`rag/parser.py`)**: Extracts prose and structured `TABLE N:` blocks using `pdfplumber` and `pypdf`.
+  - **Chunking (`rag/chunker.py`)**: Word-based overlapping chunks (`chunk_size=120`, `overlap=30`).
+  - **Embeddings (`rag/embeddings.py`)**: L2-normalized local embeddings via `sentence-transformers/all-MiniLM-L6-v2`.
+  - **Vector Store (`rag/vector_store.py`)**: Persistent ChromaDB collection (`deep_learning_models` in `vector_db/chroma.sqlite3`, cosine distance).
+  - **Hybrid Retrieval + Reranking (`rag/retriever.py`, `rag/reranker.py`)**: Fuses dense ChromaDB search and `BM25Okapi` via Reciprocal Rank Fusion (`rrf_k=60`, `top_k=20`), then reranks with `cross-encoder/ms-marco-MiniLM-L-6-v2` down to `top_k=5`.
+  - **Refusal Guard (`rag/answer.py`)**: `_is_refusal()` detects insufficient-evidence / out-of-scope refusals so no `Sources:` footer or `sources` list is attached when a question cannot be answered from the document.
+- **SQLite Response Cache (`cache.py`)**: SHA-256 keyed cache (`cache.db`) with configurable `CACHE_TTL`, `/cache/stats`, and `/cache/cleanup`.
 
-## 4. Technology Stack
-
-- **Backend**: Python 3.12, FastAPI, Uvicorn, Pydantic, HTTPX, `python-dotenv`
-- **AI Providers**: `google-genai` (Google Gemini), `groq` (Groq API), HTTPX OpenAI-compatible client (NVIDIA NIM)
-- **Testing**: `pytest`, `pytest-asyncio`, Python `unittest`, FastAPI `TestClient`
-- **Deployment**: Docker, Render (backend), Vercel (frontend)
-- **Frontend (Bonus)**: React 18, Vite 5, Tailwind CSS 3
-
-## 5. Project Folder Structure
+## Project Structure
 
 ```text
-llm-service/
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── config.py
-│   │   ├── main.py
-│   │   ├── routes/
-│   │   │   ├── __init__.py
-│   │   │   ├── chat.py
-│   │   │   └── extract.py
-│   │   ├── providers/
-│   │   │   ├── __init__.py
-│   │   │   ├── base.py
-│   │   │   ├── gemini.py
-│   │   │   ├── groq.py
-│   │   │   └── nvidia.py
-│   │   ├── services/
-│   │   │   ├── __init__.py
-│   │   │   ├── router.py
-│   │   │   └── cache.py
-│   │   └── schemas/
-│   │       ├── __init__.py
-│   │       └── request.py
-│   ├── scripts/
-│   │   └── benchmark_latency.py
-│   ├── tests/
-│   │   ├── __init__.py
-│   │   ├── test_endpoints.py
-│   │   ├── test_providers.py
-│   │   └── test_router_and_cache.py
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   ├── .dockerignore
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── api/client.js
-│   │   ├── components/
-│   │   │   ├── ChatPlayground.jsx
-│   │   │   ├── ExtractPlayground.jsx
-│   │   │   ├── Header.jsx
-│   │   │   └── ProviderStatusPanel.jsx
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── package.json
-│   ├── postcss.config.js
-│   ├── tailwind.config.js
-│   ├── vercel.json
-│   ├── vite.config.js
-│   └── .env.example
-├── .gitignore
-└── README.md
+llm-m1/
+├── README.md
+└── llm-service/
+    ├── backend/
+    │   ├── main.py                  # FastAPI entrypoint (/, /health, /chat, /extract, /rag/answer, /cache/*)
+    │   ├── config.py                # Loads Gemini, Groq, and NVIDIA ProviderConfig from .env
+    │   ├── providers.py             # AsyncOpenAI client wrapper (generate_response, stream_response)
+    │   ├── router.py                # Priority fallback router (Gemini -> Groq -> NVIDIA)
+    │   ├── cache.py                 # SQLite TTL cache (cache.db)
+    │   ├── schemas.py               # Pydantic request/response schemas
+    │   ├── rag/
+    │   │   ├── parser.py            # pdfplumber + pypdf extraction
+    │   │   ├── chunker.py           # Overlapping word-based chunker (120 words, 30 overlap)
+    │   │   ├── embeddings.py        # SentenceTransformer (all-MiniLM-L6-v2)
+    │   │   ├── vector_store.py      # ChromaDB PersistentClient (deep_learning_models)
+    │   │   ├── retriever.py         # ChromaDB + BM25Okapi + RRF
+    │   │   ├── reranker.py          # CrossEncoder (ms-marco-MiniLM-L-6-v2)
+    │   │   ├── prompts.py           # Grounded RAG system/user prompts
+    │   │   ├── answer.py            # AnswerGenerator with _is_refusal() citation guard
+    │   │   └── ingest.py            # CLI script to ingest PDF into ChromaDB
+    │   ├── data/documents/
+    │   │   └── Module_VI_Deep learning Models.pdf
+    │   ├── vector_db/
+    │   │   └── chroma.sqlite3       # Prebuilt ChromaDB index (57 chunks)
+    │   ├── tests/                   # Unit & API tests (85 tests)
+    │   ├── eval.py                  # Retrieval Hit@5 & unanswerable evaluation script
+    │   ├── golden.json              # 30 evaluation cases for Module_VI_Deep learning Models.pdf
+    │   ├── report.md                # Evaluation report template
+    │   ├── run_benchmark.py         # Provider latency & TTFT benchmark
+    │   ├── pyproject.toml / uv.lock / requirements.txt
+    │   ├── Dockerfile
+    │   └── .env.example
+    └── frontend/
+        ├── src/
+        │   ├── api/client.js
+        │   └── components/          # ChatPlayground, ExtractPlayground, DocumentQA, Header, ProviderStatusPanel
+        ├── package.json
+        └── vite.config.js
 ```
 
-```
-```
-##  API Endpoint Documentation
+## Setup & Configuration
 
-### `GET /health`
-Returns server health, environment, UTC timestamp, and cache statistics.
-
-### `GET /models`
-Returns the fallback priority order and whether each provider has an API key configured (never exposes secrets).
-
-### `POST /chat`
-Request body:
-
-- When `stream: true`: returns `text/event-stream` with `metadata`, incremental `chunk`, and `done` SSE events.
-- When `stream: false`: returns JSON containing `response`, `provider`, `model`, `latency_ms`, `cached`, `fallback_used`, and `attempted_providers`.
-
-### `POST /extract`
-
-##  Local Testing Instructions
-
-### Automated Tests (Mocked Providers — Zero Quota Usage)
-
-From `llm-service/backend`:
-
-```powershell
-pytest -v
-# Or using Python's built-in unittest runner:
-python -m unittest discover -s tests -v
-```
-
-### Manual API Testing via Swagger UI
-
-1. Start the backend:
+1. Copy `.env.example` to `.env` inside `llm-service/backend/` and fill in your API keys:
    ```powershell
-   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+   cd llm-service\backend
+   copy .env.example .env
    ```
-2. Open `http://127.0.0.1:8000/docs` in your browser.
-3. Expand **`GET /health`** and **`GET /models`** -> click **Try it out** -> **Execute**.
-4. Expand **`POST /chat`** -> test with `{"message": "Explain machine learning", "stream": false}` first, then repeat the exact same request to observe `"cached": true`, and finally test `"stream": true`.
-5. Expand **`POST /extract`** -> test with `{"text": "Rahul paid 500 rupees on 3 Dec."}` to verify structured JSON output.
+   Key variables in `.env`:
+   - `GEMINI_API_KEY`, `GEMINI_BASE_URL`, `GEMINI_MODEL`
+   - `GROQ_API_KEY`, `GROQ_BASE_URL`, `GROQ_MODEL`
+   - `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `NVIDIA_MODEL`
+   - `CACHE_TTL` (default: `3600`)
 
-##  Docker Instructions
+2. Install dependencies:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+   *(Or `uv sync --group dev --no-install-project` when using `uv`.)*
+
+## Running & Testing
+
+### 1. Run Unit & API Tests
+From `llm-service/backend`:
+```powershell
+python -m pytest -q
+```
+
+### 2. Re-index PDF into ChromaDB
+From `llm-service/backend`:
+```powershell
+python -u -m rag.ingest
+```
+
+### 3. Run the Backend Server
+From `llm-service/backend`:
+```powershell
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/health`
+
+### 4. Run Retrieval Evaluation (Optional)
+From `llm-service/backend`:
+```powershell
+python eval.py
+python eval.py --check-unanswerable
+```
+
+### 5. Run the Frontend (Optional)
+From `llm-service/frontend`:
+```powershell
+npm install
+npm run dev
+```
+
+## API Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/` | Service status and doc links |
+| `GET` | `/health` | Health status and configured provider names |
+| `POST` | `/chat` | Streaming SSE chat with SQLite caching and provider fallback |
+| `POST` | `/extract` | Structured JSON extraction of `payments` (`name`, `amount`, `currency`, `date`) |
+| `POST` | `/rag/answer` | Hybrid RAG Q&A over indexed documents with verified page citations |
+| `GET` | `/cache/stats` | SQLite cache entry counts and TTL stats |
+| `POST` | `/cache/cleanup` | Remove expired entries from `cache.db` |
+
+## Docker
 
 From `llm-service/backend`:
-
 ```powershell
 docker build -t llm-service-backend .
 docker run --rm -p 8000:8000 --env-file .env llm-service-backend
 ```
-
-Verify with `http://127.0.0.1:8000/health`.
-
-##  Render & Vercel Deployment Instructions
-
-### Deploy Backend on Render
-
-1. Push `llm-service/` to a GitHub repository.
-2. On Render, click **New + -> Web Service** and connect the repository.
-3. Configure:
-   - **Root Directory**: `backend`
-   - **Runtime**: Python 3 (or Docker using `backend/Dockerfile`)
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - **Health Check Path**: `/health`
-4. Add Environment Variables in Render:
-   - `APP_ENV=production`
-   - `GEMINI_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`
-   - `GEMINI_MODEL`, `GROQ_MODEL`, `NVIDIA_MODEL`
-   - `CORS_ORIGINS=https://your-vercel-app.vercel.app` (update once Vercel deploys)
-
-### Deploy Bonus Frontend on Vercel
-
-1. On Vercel, click **Add New -> Project** and import the same GitHub repository.
-2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
-3. Add Environment Variable:
-   - `VITE_API_URL=https://your-render-service.onrender.com`
-4. Deploy, copy your live `https://*.vercel.app` URL, and set `CORS_ORIGINS` in Render to that exact origin.
-
-##  Model Latency Comparison
-> ```powershell
-> python scripts/benchmark_latency.py
-> ```
-
-| Provider | Model | Min (ms) | Avg (ms) | Max (ms) | 
-| :--- | :--- | ---: | ---: | ---: |
-| Gemini | `gemini-3.5-flash-lite` | 0.62 | 0.62 | 0.62 | 
-| Groq | `llama-3.3-70b-versatile` | 180.00 | 245.50 | 320.00 |
-| NVIDIA | `meta/llama-3.1-8b-instruct` | 210.00 | 290.00 | 410.00 | 
