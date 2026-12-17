@@ -4,333 +4,333 @@
   "scan_questions_pending_ocr": 6,
   "unanswerable_questions_checked": 0,
   "unanswerable_abstention_passes": 0,
-  "baseline_vector_hit_at_5": 0.7222,
-  "improved_hybrid_rerank_hit_at_5": 0.9444,
-  "baseline_hits": 13,
-  "improved_hits": 17,
+  "baseline_vector_hit_at_5": 0.8889,
+  "improved_hybrid_rerank_hit_at_5": 1.0,
+  "baseline_hits": 16,
+  "improved_hits": 18,
   "results": [
     {
       "id": "T01",
       "category": "text",
       "expected_pages": [
-        14
+        2
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 6.757,
-      "improved_latency_seconds": 2.453,
+      "baseline_latency_seconds": 16.866,
+      "improved_latency_seconds": 15.922,
       "retrieved_pages": [
-        14,
-        14,
-        14,
-        14,
-        26
+        2,
+        2,
+        4,
+        5,
+        3
       ]
     },
     {
       "id": "T02",
       "category": "text",
       "expected_pages": [
-        14
+        3
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.01,
-      "improved_latency_seconds": 0.653,
+      "baseline_latency_seconds": 0.018,
+      "improved_latency_seconds": 0.316,
       "retrieved_pages": [
-        14,
-        14,
-        14,
-        26,
-        14
+        3,
+        3,
+        2,
+        3,
+        2
       ]
     },
     {
       "id": "T03",
       "category": "text",
       "expected_pages": [
-        15
+        4
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.013,
-      "improved_latency_seconds": 0.562,
+      "baseline_latency_seconds": 0.017,
+      "improved_latency_seconds": 0.311,
       "retrieved_pages": [
-        14,
-        14,
-        45,
-        45,
-        15
+        4,
+        5,
+        5,
+        4,
+        5
       ]
     },
     {
       "id": "T04",
       "category": "text",
       "expected_pages": [
-        25
+        6
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.011,
-      "improved_latency_seconds": 0.456,
+      "baseline_latency_seconds": 0.018,
+      "improved_latency_seconds": 0.332,
       "retrieved_pages": [
-        25,
-        27,
-        25,
-        27,
-        25
+        6,
+        12,
+        7,
+        6,
+        7
       ]
     },
     {
       "id": "T05",
       "category": "text",
       "expected_pages": [
-        26
+        7
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.012,
-      "improved_latency_seconds": 0.456,
+      "baseline_latency_seconds": 0.016,
+      "improved_latency_seconds": 0.331,
       "retrieved_pages": [
-        26,
-        25,
-        36,
-        67,
-        27
+        7,
+        7,
+        12,
+        6,
+        10
       ]
     },
     {
       "id": "T06",
       "category": "text",
       "expected_pages": [
-        26
+        12
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.01,
-      "improved_latency_seconds": 0.506,
+      "baseline_latency_seconds": 0.013,
+      "improved_latency_seconds": 0.302,
       "retrieved_pages": [
-        25,
-        36,
+        12,
+        12,
+        8,
         26,
-        26,
-        27
+        13
       ]
     },
     {
       "id": "T07",
       "category": "text",
       "expected_pages": [
-        45
+        13
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.01,
-      "improved_latency_seconds": 0.43,
+      "baseline_latency_seconds": 0.015,
+      "improved_latency_seconds": 0.29,
       "retrieved_pages": [
-        45,
-        46,
-        45,
-        48,
-        26
+        14,
+        13,
+        26,
+        14,
+        15
       ]
     },
     {
       "id": "T08",
       "category": "text",
       "expected_pages": [
-        45
+        14
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.01,
-      "improved_latency_seconds": 0.68,
+      "baseline_latency_seconds": 0.017,
+      "improved_latency_seconds": 0.298,
       "retrieved_pages": [
-        46,
-        45,
-        45,
-        45,
-        3
+        14,
+        15,
+        27,
+        13,
+        26
       ]
     },
     {
       "id": "T09",
       "category": "text",
       "expected_pages": [
-        46
+        17
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.01,
-      "improved_latency_seconds": 0.659,
+      "baseline_latency_seconds": 0.015,
+      "improved_latency_seconds": 0.28,
       "retrieved_pages": [
-        46,
-        15,
-        33,
-        15,
-        51
+        17,
+        17,
+        16,
+        16,
+        26
       ]
     },
     {
       "id": "T10",
       "category": "text",
       "expected_pages": [
-        53
+        22
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.01,
-      "improved_latency_seconds": 0.419,
+      "baseline_latency_seconds": 0.016,
+      "improved_latency_seconds": 0.277,
       "retrieved_pages": [
-        53,
-        53,
-        54,
-        53,
-        55
+        22,
+        20,
+        21,
+        22,
+        17
       ]
     },
     {
       "id": "T11",
       "category": "text",
       "expected_pages": [
-        54
+        23
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.009,
-      "improved_latency_seconds": 0.387,
+      "baseline_latency_seconds": 0.025,
+      "improved_latency_seconds": 0.288,
       "retrieved_pages": [
-        54,
-        53,
-        54,
-        20,
-        33
+        23,
+        23,
+        23,
+        14,
+        4
       ]
     },
     {
       "id": "T12",
       "category": "text",
       "expected_pages": [
-        67
+        25
       ],
       "baseline_vector_hit_at_5": true,
-      "improved_hybrid_rerank_hit_at_5": false,
-      "baseline_latency_seconds": 0.013,
-      "improved_latency_seconds": 0.314,
+      "improved_hybrid_rerank_hit_at_5": true,
+      "baseline_latency_seconds": 0.017,
+      "improved_latency_seconds": 0.297,
       "retrieved_pages": [
-        66,
-        65,
-        68,
-        8,
-        8
+        25,
+        25,
+        24,
+        26,
+        27
       ]
     },
     {
       "id": "TB01",
       "category": "table",
       "expected_pages": [
-        45
+        26
       ],
       "baseline_vector_hit_at_5": false,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.011,
-      "improved_latency_seconds": 0.47,
+      "baseline_latency_seconds": 0.016,
+      "improved_latency_seconds": 0.288,
       "retrieved_pages": [
-        3,
-        45,
-        4,
-        4,
-        4
+        26,
+        27,
+        2,
+        2,
+        3
       ]
     },
     {
       "id": "TB02",
       "category": "table",
       "expected_pages": [
-        65
+        26
       ],
       "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.011,
-      "improved_latency_seconds": 0.506,
+      "baseline_latency_seconds": 0.017,
+      "improved_latency_seconds": 0.308,
       "retrieved_pages": [
-        3,
-        65,
+        26,
         4,
-        11,
-        5
+        27,
+        2,
+        3
       ]
     },
     {
       "id": "TB03",
       "category": "table",
       "expected_pages": [
-        9
+        26
       ],
-      "baseline_vector_hit_at_5": false,
+      "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.011,
-      "improved_latency_seconds": 0.321,
+      "baseline_latency_seconds": 0.012,
+      "improved_latency_seconds": 0.292,
       "retrieved_pages": [
-        9,
-        8,
-        9,
-        9,
-        11
+        26,
+        4,
+        27,
+        5,
+        5
       ]
     },
     {
       "id": "TB04",
       "category": "table",
       "expected_pages": [
-        9
+        26
       ],
-      "baseline_vector_hit_at_5": false,
+      "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.011,
-      "improved_latency_seconds": 0.299,
+      "baseline_latency_seconds": 0.017,
+      "improved_latency_seconds": 0.289,
       "retrieved_pages": [
-        9,
-        8,
-        9,
+        26,
+        27,
+        10,
         7,
-        11
+        26
       ]
     },
     {
       "id": "TB05",
       "category": "table",
       "expected_pages": [
-        11
+        26
       ],
-      "baseline_vector_hit_at_5": false,
+      "baseline_vector_hit_at_5": true,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.011,
-      "improved_latency_seconds": 0.461,
+      "baseline_latency_seconds": 0.016,
+      "improved_latency_seconds": 0.278,
       "retrieved_pages": [
-        6,
-        11,
-        11,
-        6,
-        6
+        14,
+        26,
+        14,
+        27,
+        15
       ]
     },
     {
       "id": "TB06",
       "category": "table",
       "expected_pages": [
-        10
+        26
       ],
       "baseline_vector_hit_at_5": false,
       "improved_hybrid_rerank_hit_at_5": true,
-      "baseline_latency_seconds": 0.009,
-      "improved_latency_seconds": 0.308,
+      "baseline_latency_seconds": 0.017,
+      "improved_latency_seconds": 0.307,
       "retrieved_pages": [
-        10,
-        9,
-        7,
-        9,
-        8
+        26,
+        23,
+        19,
+        19,
+        23
       ]
     },
     {
