@@ -1,5 +1,6 @@
 
 import json
+import os
 import re
 import time
 
@@ -40,14 +41,22 @@ app = FastAPI(
     ),
     version="1.0.0"
 )
+_raw_cors_origins = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173",
+)
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in _raw_cors_origins.split(",")
+    if origin.strip().rstrip("/")
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "https://llm-studio-frontend-2ktp.vercel.app",
-    ],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"^https://[a-zA-Z0-9-]+\.vercel\.app$",
     allow_credentials=False,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS", "DELETE"],
     allow_headers=["*"],
 )
 
