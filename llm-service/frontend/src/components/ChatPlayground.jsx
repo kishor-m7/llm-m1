@@ -24,14 +24,19 @@ export default function ChatPlayground({ onMetaUpdate }) {
 
     try {
       if (!streamMode) {
-        const result = await sendChatOnce({ message: trimmed });
+        abortRef.current = new AbortController();
+        const result = await sendChatOnce({
+          message: trimmed,
+          signal: abortRef.current.signal,
+        });
         setResponseText(result.response);
         const updatedMeta = {
           provider: result.provider,
           model: result.model,
           fallbackUsed: result.fallback_used,
           cached: result.cached,
-          latencyMs: result.latency_ms,
+          latencyMs:
+            result.response_time_ms ?? Math.round(performance.now() - startedAt),
         };
         setMeta(updatedMeta);
         onMetaUpdate?.(updatedMeta);
@@ -43,27 +48,34 @@ export default function ChatPlayground({ onMetaUpdate }) {
           { message: trimmed },
           {
             signal: abortRef.current.signal,
-            onMetadata: (data) => {
+            onStart: (data) => {
               currentMeta = {
-                provider: data.provider,
-                model: data.model,
-                fallbackUsed: data.fallback_used,
-                cached: data.cached,
+                provider: data.provider || null,
+                model: null,
+                fallbackUsed: false,
+                cached: Boolean(data.cache_hit),
                 latencyMs: null,
               };
               setMeta(currentMeta);
               onMetaUpdate?.(currentMeta);
             },
-            onChunk: (chunk) => {
-              setResponseText((prev) => prev + chunk);
+            onToken: (token) => {
+              setResponseText((prev) => prev + token);
             },
             onDone: (data) => {
+              const failedProviders = Array.isArray(data.failed_providers)
+                ? data.failed_providers
+                : [];
+              const latencyMs =
+                typeof data.response_time === "number" && data.response_time > 0
+                  ? Math.round(data.response_time * 1000)
+                  : Math.round(performance.now() - startedAt);
               const finalMeta = {
                 provider: data.provider || currentMeta.provider,
-                model: data.model || currentMeta.model,
-                fallbackUsed: data.fallback_used ?? currentMeta.fallbackUsed,
-                cached: data.cached ?? currentMeta.cached,
-                latencyMs: data.latency_ms ?? Math.round(performance.now() - startedAt),
+                model: data.model || currentMeta.model || null,
+                fallbackUsed: failedProviders.length > 0,
+                cached: Boolean(data.cache_hit ?? currentMeta.cached),
+                latencyMs,
               };
               setMeta(finalMeta);
               onMetaUpdate?.(finalMeta);
@@ -94,7 +106,9 @@ export default function ChatPlayground({ onMetaUpdate }) {
         <div>
           <h2 className="text-base font-semibold text-slate-900">Chat Playground</h2>
           <p className="text-xs text-slate-600">
-            Routes through Gemini &rarr; Groq &rarr; NVIDIA with live SSE streaming and TTL caching.
+            Routes through Gemini &rarr; Groq &rarr; NVIDIA via{" "}
+            <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-800">POST /chat</code>{" "}
+            with SQLite TTL caching.
           </p>
         </div>
 
@@ -105,7 +119,7 @@ export default function ChatPlayground({ onMetaUpdate }) {
             onChange={(e) => setStreamMode(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300 bg-white text-indigo-600 focus:ring-indigo-500"
           />
-          Stream (SSE)
+          Live Stream (SSE)
         </label>
       </div>
 
@@ -127,7 +141,7 @@ export default function ChatPlayground({ onMetaUpdate }) {
             {loading ? "Generating..." : "Send Prompt"}
           </button>
 
-          {loading && streamMode && (
+          {loading && (
             <button
               type="button"
               onClick={handleStop}
@@ -141,12 +155,16 @@ export default function ChatPlayground({ onMetaUpdate }) {
 
       {meta && (
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-slate-700">
-            Provider: <strong className="capitalize text-indigo-700">{meta.provider}</strong>
-          </span>
-          <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-slate-700">
-            {meta.model}
-          </span>
+          {meta.provider && (
+            <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-slate-700">
+              Provider: <strong className="text-indigo-700">{meta.provider}</strong>
+            </span>
+          )}
+          {meta.model && (
+            <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-slate-700">
+              {meta.model}
+            </span>
+          )}
           <span
             className={`rounded-md border px-2.5 py-1 font-medium ${
               meta.fallbackUsed

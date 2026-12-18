@@ -4,6 +4,15 @@ export function getApiBaseUrl() {
   return API_BASE_URL;
 }
 
+function extractErrorMessage(data, statusCode) {
+  if (!data) return `HTTP ${statusCode}`;
+  if (typeof data.detail === "string") return data.detail;
+  if (data.detail?.message && data.detail?.error) {
+    return `${data.detail.message}: ${data.detail.error}`;
+  }
+  return data.detail?.message || data.detail?.error || `HTTP ${statusCode}`;
+}
+
 export async function fetchHealth(signal) {
   const response = await fetch(`${API_BASE_URL}/health`, { signal });
   if (!response.ok) {
@@ -12,54 +21,25 @@ export async function fetchHealth(signal) {
   return response.json();
 }
 
-export async function fetchModels(signal) {
-  const response = await fetch(`${API_BASE_URL}/models`, { signal });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch models (HTTP ${response.status})`);
-  }
-  return response.json();
-}
-
-export async function sendChatOnce({ message, systemPrompt, temperature = 0.7 }) {
-  const response = await fetch(`${API_BASE_URL}/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      message,
-      stream: false,
-      system_prompt: systemPrompt || undefined,
-      temperature,
-    }),
-  });
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : data.detail?.error || `HTTP ${response.status}`;
-    throw new Error(detail);
-  }
-  return data;
-}
-
 export async function streamChat(
-  { message, systemPrompt, temperature = 0.7 },
-  { onMetadata, onChunk, onDone, onError, signal }
+  { message, systemPrompt },
+  { onStart, onToken, onDone, onError, signal } = {}
 ) {
+  const payload = { message };
+  if (systemPrompt && systemPrompt.trim()) {
+    payload.system_prompt = systemPrompt.trim();
+  }
+
   const response = await fetch(`${API_BASE_URL}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      message,
-      stream: true,
-      system_prompt: systemPrompt || undefined,
-      temperature,
-    }),
+    body: JSON.stringify(payload),
     signal,
   });
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    const detail = typeof data.detail === "string" ? data.detail : data.detail?.error || `HTTP ${response.status}`;
-    throw new Error(detail);
+    throw new Error(extractErrorMessage(data, response.status));
   }
 
   const reader = response.body?.getReader();
@@ -75,36 +55,83 @@ export async function streamChat(
     if (done) break;
 
     buffer += decoder.decode(value, { stream: true });
-    const blocks = buffer.split("\n\n");
+    const blocks = buffer.split(/\r?\n\r?\n/);
     buffer = blocks.pop() || "";
 
     for (const block of blocks) {
-      let eventType = "message";
-      let rawData = "";
+      for (const rawLine of block.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line.startsWith("data:")) continue;
 
-      for (const line of block.split("\n")) {
-        if (line.startsWith("event:")) {
-          eventType = line.slice(6).trim();
-        } else if (line.startsWith("data:")) {
-          rawData += line.slice(5).trim();
+        const rawData = line.slice(5).trim();
+        if (!rawData || rawData === "[DONE]") continue;
+
+        let parsed;
+        try {
+          parsed = JSON.parse(rawData);
+        } catch {
+          continue;
+        }
+
+        if (parsed.type === "start") {
+          onStart?.(parsed);
+        } else if (parsed.type === "token") {
+          onToken?.(parsed.token || "");
+        } else if (parsed.type === "done") {
+          onDone?.(parsed);
+        } else if (parsed.type === "error") {
+          onError?.(parsed.message || parsed.error || "Stream error occurred.");
         }
       }
-
-      if (!rawData) continue;
-
-      let parsed;
-      try {
-        parsed = JSON.parse(rawData);
-      } catch {
-        continue;
-      }
-
-      if (eventType === "metadata") onMetadata?.(parsed);
-      else if (eventType === "chunk") onChunk?.(parsed.content || "");
-      else if (eventType === "done") onDone?.(parsed);
-      else if (eventType === "error") onError?.(parsed.error || "Stream error occurred.");
     }
   }
+}
+
+export async function sendChatOnce({ message, systemPrompt, signal }) {
+  let fullText = "";
+  let startMeta = {};
+  let doneMeta = {};
+  let streamError = "";
+
+  await streamChat(
+    { message, systemPrompt },
+    {
+      signal,
+      onStart: (data) => {
+        startMeta = data;
+      },
+      onToken: (token) => {
+        fullText += token;
+      },
+      onDone: (data) => {
+        doneMeta = data;
+      },
+      onError: (msg) => {
+        streamError = msg;
+      },
+    }
+  );
+
+  if (streamError && !fullText) {
+    throw new Error(streamError);
+  }
+
+  const failedProviders = Array.isArray(doneMeta.failed_providers)
+    ? doneMeta.failed_providers
+    : [];
+
+  return {
+    response: fullText,
+    provider: doneMeta.provider || startMeta.provider || null,
+    model: doneMeta.model || null,
+    cached: Boolean(doneMeta.cache_hit ?? startMeta.cache_hit),
+    fallback_used: failedProviders.length > 0,
+    failed_providers: failedProviders,
+    response_time_ms:
+      typeof doneMeta.response_time === "number"
+        ? Math.round(doneMeta.response_time * 1000)
+        : null,
+  };
 }
 
 export async function extractStructuredData(text) {
@@ -116,28 +143,31 @@ export async function extractStructuredData(text) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : data.detail?.error || `HTTP ${response.status}`;
-    throw new Error(detail);
+    throw new Error(extractErrorMessage(data, response.status));
   }
   return data;
 }
 
-export async function askDocument({ question, history = [] }) {
-  const response = await fetch(`${API_BASE_URL}/answer`, {
+export async function askDocument({ question }) {
+  const response = await fetch(`${API_BASE_URL}/rag/answer`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, history }),
+    body: JSON.stringify({ question }),
   });
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : data.detail?.error || `HTTP ${response.status}`;
-    throw new Error(detail);
+    throw new Error(extractErrorMessage(data, response.status));
   }
 
   return {
-    answer: data.answer,
-    found: Boolean(data.found),
-    citations: Array.isArray(data.citations) ? data.citations : [],
+    status: data.status || "success",
+    answer: data.answer || "",
+    sources: Array.isArray(data.sources) ? data.sources : [],
+    provider: data.provider || null,
+    model: data.model || null,
+    retrieved_chunks: data.retrieved_chunks ?? 0,
+    reranked_chunks: data.reranked_chunks ?? 0,
+    total_execution_time: data.total_execution_time ?? null,
   };
 }

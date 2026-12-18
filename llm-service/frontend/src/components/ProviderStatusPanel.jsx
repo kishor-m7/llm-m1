@@ -10,7 +10,10 @@ export default function ProviderStatusPanel({ providers, lastMeta }) {
   return (
     <section className="grid gap-3 md:grid-cols-3">
       {providers.map((item) => {
-        const isActive = lastMeta?.provider === item.provider;
+        const isActive =
+          Boolean(lastMeta?.provider) &&
+          lastMeta.provider.toLowerCase() === item.provider.toLowerCase();
+
         return (
           <div
             key={item.provider}
@@ -36,7 +39,7 @@ export default function ProviderStatusPanel({ providers, lastMeta }) {
             </div>
 
             <div className="mt-2 flex items-baseline justify-between gap-2">
-              <h2 className="text-base font-semibold capitalize text-slate-900">{item.provider}</h2>
+              <h2 className="text-base font-semibold text-slate-900">{item.provider}</h2>
               {isActive && (
                 <span className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
                   Last Used
@@ -44,8 +47,15 @@ export default function ProviderStatusPanel({ providers, lastMeta }) {
               )}
             </div>
 
-            <p className="mt-1 truncate font-mono text-xs text-slate-600" title={item.model}>
-              {item.model}
+            <p
+              className="mt-1 truncate font-mono text-xs text-slate-600"
+              title={isActive && lastMeta?.model ? lastMeta.model : undefined}
+            >
+              {isActive && lastMeta?.model
+                ? lastMeta.model
+                : item.configured
+                ? "Configured via backend .env"
+                : "API key / config missing"}
             </p>
           </div>
         );

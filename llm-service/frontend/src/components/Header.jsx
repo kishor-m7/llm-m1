@@ -62,7 +62,7 @@ export default function Header({ status, onRefresh, activePage, onPageChange }) 
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              College Document Q&amp;A
+              Module VI Document Q&amp;A
             </button>
           </nav>
         </div>

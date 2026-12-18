@@ -1,20 +1,28 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { fetchHealth, fetchModels } from "./api/client";
+import { fetchHealth } from "./api/client";
 import ChatPlayground from "./components/ChatPlayground";
 import DocumentQA from "./components/DocumentQA";
 import ExtractPlayground from "./components/ExtractPlayground";
 import Header from "./components/Header";
 import ProviderStatusPanel from "./components/ProviderStatusPanel";
 
-const DEFAULT_PROVIDERS = [
-  { priority: 1, provider: "gemini", model: "gemini-2.5-flash", configured: false },
-  { priority: 2, provider: "groq", model: "llama-3.3-70b-versatile", configured: false },
-  { priority: 3, provider: "nvidia", model: "meta/llama-3.1-8b-instruct", configured: false },
-];
+const PROVIDER_PRIORITY = ["Gemini", "Groq", "NVIDIA"];
+
+function buildProvidersFromHealth(configuredProviders = []) {
+  const configuredSet = new Set(
+    configuredProviders.map((name) => String(name).trim().toLowerCase())
+  );
+
+  return PROVIDER_PRIORITY.map((name, index) => ({
+    priority: index + 1,
+    provider: name,
+    configured: configuredSet.has(name.toLowerCase()),
+  }));
+}
 
 export default function App() {
   const [apiStatus, setApiStatus] = useState("waking");
-  const [providers, setProviders] = useState(DEFAULT_PROVIDERS);
+  const [providers, setProviders] = useState(() => buildProvidersFromHealth([]));
   const [lastMeta, setLastMeta] = useState(null);
   const [activePage, setActivePage] = useState(() =>
     window.location.hash === "#/document-qa" ? "document-qa" : "gateway"
@@ -39,12 +47,12 @@ export default function App() {
     const timer = setTimeout(() => controller.abort(), 45000);
 
     try {
-      await fetchHealth(controller.signal);
-      const modelInfo = await fetchModels(controller.signal);
-      if (Array.isArray(modelInfo.providers) && modelInfo.providers.length > 0) {
-        setProviders(modelInfo.providers);
-      }
-      setApiStatus("online");
+      const health = await fetchHealth(controller.signal);
+      const configured = Array.isArray(health?.configured_providers)
+        ? health.configured_providers
+        : [];
+      setProviders(buildProvidersFromHealth(configured));
+      setApiStatus(health?.status === "healthy" ? "online" : "offline");
     } catch {
       setApiStatus("offline");
     } finally {
